@@ -497,13 +497,6 @@
     showToast("All data cleared");
   });
 
-  const saved = AppStorage.loadData();
-  state.expenses = saved.expenses;
-  state.budget = saved.budget;
-  state.categories = saved.categories;
-  document.getElementById("todayDateLabel").textContent = AppUI.getTodayISO();
-  refreshApp();
-})();
   const trendBackdrop = document.getElementById("trendChartModalBackdrop");
 
   document.getElementById("openTrendChartBtn")?.addEventListener("click", () => {
@@ -519,3 +512,11 @@
       IncomeExpenseTrendChart.closeModal();
     }
   });
+
+  const saved = AppStorage.loadData();
+  state.expenses = saved.expenses;
+  state.budget = saved.budget;
+  state.categories = saved.categories;
+  document.getElementById("todayDateLabel").textContent = AppUI.getTodayISO();
+  refreshApp();
+})();
