@@ -20,7 +20,20 @@
           <span id="todayDateLabel" class="topbar-date"></span>
         </div>
       </div>
-      <button id="quickBudgetBtn" class="chip-btn" type="button">Set Budget</button>
+
+      <div class="topbar-actions">
+        <button id="headerCalcBtn" class="icon-chip-btn" type="button" title="Calculator">
+          🧮 Calc
+        </button>
+        <button id="tenDotsBtn" class="dots-btn" type="button" title="10 Dots Features" aria-label="10 Dots Menu">
+          <span class="dots-grid-icon" aria-hidden="true">
+            <i></i><i></i><i></i>
+            <i></i><i></i><i></i>
+            <i></i><i></i>
+            <i></i><i></i>
+          </span>
+        </button>
+      </div>
     </header>
 
     <!-- Screens Container -->
@@ -30,7 +43,7 @@
       <section id="screen-home" class="screen active">
         <div class="hero-card">
           <div class="hero-top">
-            <span class="hero-label">Remaining Balance</span>
+            <span class="hero-label">Net Balance</span>
             <span id="budgetBadge" class="hero-badge">Budget: Rs. 0</span>
           </div>
           <div id="heroBalance" class="hero-amount">Rs. 0</div>
@@ -47,17 +60,17 @@
 
           <div class="hero-stats">
             <div class="stat-pill">
+              <span class="stat-icon up">↑</span>
+              <div>
+                <small>Total Income</small>
+                <strong id="homeTotalIncome">Rs. 0</strong>
+              </div>
+            </div>
+            <div class="stat-pill">
               <span class="stat-icon down">↓</span>
               <div>
                 <small>Total Spent</small>
                 <strong id="homeTotalExpense">Rs. 0</strong>
-              </div>
-            </div>
-            <div class="stat-pill">
-              <span class="stat-icon today">★</span>
-              <div>
-                <small>Today's Spent</small>
-                <strong id="homeTodayExpense">Rs. 0</strong>
               </div>
             </div>
           </div>
@@ -67,42 +80,21 @@
         <div class="section-block">
           <div class="section-header">
             <h2>Quick Add</h2>
-            <span class="hint-text">Pick a category</span>
+            <button id="quickIncomeOpenBtn" class="link-btn" type="button">+ Add Income</button>
           </div>
-          <div class="quick-cats">
-            <button class="quick-cat-btn" type="button" data-quick-cat="Food">
-              <span class="q-icon">🍽️</span>
-              <span>Food</span>
-            </button>
-            <button class="quick-cat-btn" type="button" data-quick-cat="Travel">
-              <span class="q-icon">🚕</span>
-              <span>Travel</span>
-            </button>
-            <button class="quick-cat-btn" type="button" data-quick-cat="Bills">
-              <span class="q-icon">⚡</span>
-              <span>Bills</span>
-            </button>
-            <button class="quick-cat-btn" type="button" data-quick-cat="Shopping">
-              <span class="q-icon">🛍️</span>
-              <span>Shopping</span>
-            </button>
-            <button class="quick-cat-btn" type="button" data-quick-cat="Business">
-              <span class="q-icon">💼</span>
-              <span>Business</span>
-            </button>
-          </div>
+          <div id="quickCatsContainer" class="quick-cats"></div>
         </div>
 
-        <!-- Recent Expenses -->
+        <!-- Recent Records -->
         <div class="section-block">
           <div class="section-header">
-            <h2>Recent Expenses</h2>
+            <h2>Recent Activity</h2>
             <button id="seeAllBtn" class="link-btn" type="button">See All</button>
           </div>
           <ul id="recentExpenseList" class="tx-list"></ul>
           <div id="homeEmptyState" class="empty-box hidden">
-            <p>No expenses recorded yet.</p>
-            <small>Tap the <strong>+</strong> button below to add your first expense.</small>
+            <p>No records yet.</p>
+            <small>Tap the <strong>+</strong> button below to add an expense or income.</small>
           </div>
         </div>
       </section>
@@ -121,15 +113,7 @@
         </div>
 
         <div class="filter-row">
-          <select id="historyCategoryFilter" class="clean-select">
-            <option value="ALL">All Categories</option>
-            <option value="Food">Food & Dining</option>
-            <option value="Travel">Travel & Fare</option>
-            <option value="Bills">Bills & Recharge</option>
-            <option value="Shopping">Shopping</option>
-            <option value="Business">Business & Work</option>
-            <option value="Other">Other</option>
-          </select>
+          <select id="historyCategoryFilter" class="clean-select"></select>
           <span id="filteredTotalBadge" class="total-chip">Rs. 0</span>
         </div>
 
@@ -174,9 +158,19 @@
         </div>
 
         <div class="white-card">
-          <h2 class="card-heading">Backup & Data</h2>
-          <p class="card-sub">Download a JSON backup of your records or restore from a saved file.</p>
+          <h2 class="card-heading">Custom Categories</h2>
+          <p class="card-sub">Create your own category for expenses or income.</p>
+          <div class="budget-inline-form">
+            <input id="customCategoryInput" type="text" placeholder="e.g. Medical, Rent, Freelance" />
+            <button id="addCustomCategoryBtn" class="primary-btn" type="button">Add</button>
+          </div>
+        </div>
+
+        <div class="white-card">
+          <h2 class="card-heading">Backup & Export</h2>
+          <p class="card-sub">Export CSV for spreadsheets, download JSON backup, or restore.</p>
           <div class="settings-actions">
+            <button id="exportCsvBtn" class="secondary-btn" type="button">Export CSV File</button>
             <button id="exportBackupBtn" class="secondary-btn" type="button">Download Backup (JSON)</button>
             <label class="secondary-btn file-label">
               Restore Backup File
@@ -204,7 +198,7 @@
         <span>History</span>
       </button>
 
-      <button id="fabAddBtn" class="fab-btn" type="button" aria-label="Add Expense">
+      <button id="fabAddBtn" class="fab-btn" type="button" aria-label="Add Entry">
         +
       </button>
 
@@ -219,16 +213,21 @@
     </nav>
   </div>
 
-  <!-- ================= BOTTOM SHEET MODAL ================= -->
+  <!-- ================= BOTTOM SHEET: ADD / EDIT RECORD ================= -->
   <div id="entrySheetBackdrop" class="sheet-backdrop hidden">
     <div class="bottom-sheet" role="dialog" aria-modal="true">
       <div class="sheet-handle"></div>
       <div class="sheet-head">
-        <h3 id="sheetTitle">Add Expense</h3>
+        <h3 id="sheetTitle">Add Record</h3>
         <button id="closeSheetBtn" class="close-x" type="button">✕</button>
       </div>
 
       <form id="expenseForm" class="sheet-form">
+        <div class="type-toggle-row">
+          <button id="typeExpenseBtn" class="type-pill active-expense" type="button">Expense (-)</button>
+          <button id="typeIncomeBtn" class="type-pill" type="button">Income (+)</button>
+        </div>
+
         <div class="field-box">
           <label for="amountInput">Amount (Rs.)</label>
           <input id="amountInput" class="big-amount-input" type="number" min="1" step="any" placeholder="0" required />
@@ -236,20 +235,13 @@
 
         <div class="field-box">
           <label for="titleInput">Title / Description</label>
-          <input id="titleInput" type="text" placeholder="e.g. Lunch, Bike fuel, Internet bill" required />
+          <input id="titleInput" type="text" placeholder="e.g. Lunch, Salary, Client payment" required />
         </div>
 
         <div class="two-cols">
           <div class="field-box">
             <label for="categoryInput">Category</label>
-            <select id="categoryInput">
-              <option value="Food">Food & Dining</option>
-              <option value="Travel">Travel & Fare</option>
-              <option value="Bills">Bills & Recharge</option>
-              <option value="Shopping">Shopping</option>
-              <option value="Business">Business & Work</option>
-              <option value="Other">Other</option>
-            </select>
+            <select id="categoryInput"></select>
           </div>
           <div class="field-box">
             <label for="dateInput">Date</label>
@@ -263,9 +255,60 @@
         </div>
 
         <button id="saveExpenseBtn" class="primary-btn full-btn" type="submit">
-          Save Expense
+          Save Record
         </button>
       </form>
+    </div>
+  </div>
+
+  <!-- ================= CALCULATOR MODAL ================= -->
+  <div id="calcModalBackdrop" class="modal-backdrop hidden">
+    <div class="modal-box" role="dialog" aria-modal="true">
+      <div class="sheet-head">
+        <h3>Quick Calculator</h3>
+        <button id="closeCalcBtn" class="close-x" type="button">✕</button>
+      </div>
+      <div id="calcDisplay" class="calc-screen">0</div>
+      <div class="calc-grid">
+        <button type="button" class="calc-key fn" data-calc="C">C</button>
+        <button type="button" class="calc-key fn" data-calc="DEL">⌫</button>
+        <button type="button" class="calc-key fn" data-calc="%">%</button>
+        <button type="button" class="calc-key op" data-calc="/">÷</button>
+
+        <button type="button" class="calc-key" data-calc="7">7</button>
+        <button type="button" class="calc-key" data-calc="8">8</button>
+        <button type="button" class="calc-key" data-calc="9">9</button>
+        <button type="button" class="calc-key op" data-calc="*">×</button>
+
+        <button type="button" class="calc-key" data-calc="4">4</button>
+        <button type="button" class="calc-key" data-calc="5">5</button>
+        <button type="button" class="calc-key" data-calc="6">6</button>
+        <button type="button" class="calc-key op" data-calc="-">−</button>
+
+        <button type="button" class="calc-key" data-calc="1">1</button>
+        <button type="button" class="calc-key" data-calc="2">2</button>
+        <button type="button" class="calc-key" data-calc="3">3</button>
+        <button type="button" class="calc-key op" data-calc="+">+</button>
+
+        <button type="button" class="calc-key zero" data-calc="0">0</button>
+        <button type="button" class="calc-key" data-calc=".">.</button>
+        <button type="button" class="calc-key eq" data-calc="=">=</button>
+      </div>
+      <button id="useCalcValueBtn" class="primary-btn full-btn" type="button">Use Result in Amount</button>
+    </div>
+  </div>
+
+  <!-- ================= 10 DOTS FEATURES MODAL ================= -->
+  <div id="tenDotsBackdrop" class="modal-backdrop hidden">
+    <div class="modal-box" role="dialog" aria-modal="true">
+      <div class="sheet-head">
+        <div>
+          <h3>10 Dots • Extra Tools</h3>
+          <span class="modal-sub-label">10 quick actions inside one menu</span>
+        </div>
+        <button id="closeTenDotsBtn" class="close-x" type="button">✕</button>
+      </div>
+      <div id="tenDotsList" class="dots-feature-list"></div>
     </div>
   </div>
 
