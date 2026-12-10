@@ -1,7 +1,7 @@
 const AppStorage = (() => {
   const KEYS = {
-    EXPENSES: "ak_khata_expenses_v2",
-    BUDGET: "ak_khata_budget_v2"
+    EXPENSES: "ak_khata_expenses_en_v1",
+    BUDGET: "ak_khata_budget_en_v1"
   };
 
   function loadData() {
@@ -24,7 +24,7 @@ const AppStorage = (() => {
 
   function exportJSON(expenses, budget) {
     const payload = {
-      app: "Mera Khata Expense App",
+      app: "My Khata Expense App",
       exportedAt: new Date().toISOString(),
       budget,
       expenses
@@ -47,7 +47,7 @@ const AppStorage = (() => {
         try {
           const parsed = JSON.parse(reader.result);
           if (!parsed || !Array.isArray(parsed.expenses)) {
-            reject(new Error("غلط بیک اپ فائل"));
+            reject(new Error("Invalid backup file"));
             return;
           }
           resolve({
@@ -55,10 +55,10 @@ const AppStorage = (() => {
             budget: Number(parsed.budget) >= 0 ? Number(parsed.budget) : 0
           });
         } catch (err) {
-          reject(new Error("فائل پڑھنے میں مسئلہ آیا"));
+          reject(new Error("Could not read backup file"));
         }
       };
-      reader.onerror = () => reject(new Error("فائل لوڈ نہیں ہو سکی"));
+      reader.onerror = () => reject(new Error("Failed to load file"));
       reader.readAsText(file);
     });
   }
