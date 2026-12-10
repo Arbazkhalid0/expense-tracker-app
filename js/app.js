@@ -9,8 +9,10 @@
   let state = {
     expenses: [],
     budget: 0,
+    categories: [],
     activeScreen: "home",
     editingId: null,
+    recordType: "expense",
     timeFilter: "ALL",
     categoryFilter: "ALL",
     searchQuery: ""
@@ -19,13 +21,25 @@
   const sheetBackdrop = document.getElementById("entrySheetBackdrop");
   const expenseForm = document.getElementById("expenseForm");
   const sheetTitle = document.getElementById("sheetTitle");
+  const typeExpenseBtn = document.getElementById("typeExpenseBtn");
+  const typeIncomeBtn = document.getElementById("typeIncomeBtn");
   const amountInput = document.getElementById("amountInput");
   const titleInput = document.getElementById("titleInput");
   const categoryInput = document.getElementById("categoryInput");
   const dateInput = document.getElementById("dateInput");
   const noteInput = document.getElementById("noteInput");
   const settingsBudgetInput = document.getElementById("settingsBudgetInput");
+  const customCategoryInput = document.getElementById("customCategoryInput");
+  const historyCategoryFilter = document.getElementById("historyCategoryFilter");
+  const quickCatsContainer = document.getElementById("quickCatsContainer");
   const toastEl = document.getElementById("toast");
+
+  const calcModalBackdrop = document.getElementById("calcModalBackdrop");
+  const calcDisplay = document.getElementById("calcDisplay");
+  let calcExpr = "";
+
+  const tenDotsBackdrop = document.getElementById("tenDotsBackdrop");
+  const tenDotsList = document.getElementById("tenDotsList");
 
   let toastTimer = null;
 
@@ -34,6 +48,19 @@
     toastEl.classList.remove("hidden");
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => toastEl.classList.add("hidden"), 2300);
+  }
+
+  function setRecordType(type) {
+    state.recordType = type;
+    const isIncome = type === "income";
+    typeExpenseBtn.classList.toggle("active-expense", !isIncome);
+    typeIncomeBtn.classList.toggle("active-income", isIncome);
+
+    if (isIncome && state.categories.includes("Income") && !state.editingId) {
+      categoryInput.value = "Income";
+    } else if (!isIncome && categoryInput.value === "Income") {
+      categoryInput.value = state.categories[0] || "Food";
+    }
   }
 
   function switchScreen(screenName) {
@@ -53,10 +80,11 @@
     }
   }
 
-  function openEntrySheet(presetCategory = null, editItem = null) {
+  function openEntrySheet(presetCategory = null, editItem = null, forceType = "expense") {
     if (editItem) {
       state.editingId = editItem.id;
-      sheetTitle.textContent = "Edit Expense";
+      sheetTitle.textContent = "Edit Record";
+      setRecordType(editItem.type === "income" ? "income" : "expense");
       amountInput.value = editItem.amount;
       titleInput.value = editItem.title;
       categoryInput.value = editItem.category;
@@ -64,10 +92,11 @@
       noteInput.value = editItem.note || "";
     } else {
       state.editingId = null;
-      sheetTitle.textContent = "Add Expense";
+      sheetTitle.textContent = forceType === "income" ? "Add Income" : "Add Expense";
       expenseForm.reset();
       dateInput.value = AppUI.getTodayISO();
-      if (presetCategory) {
+      setRecordType(forceType);
+      if (presetCategory && state.categories.includes(presetCategory)) {
         categoryInput.value = presetCategory;
       }
     }
@@ -80,7 +109,7 @@
     sheetBackdrop.classList.add("hidden");
   }
 
-  function getFilteredExpenses() {
+  function getFilteredRecords() {
     const todayStr = AppUI.getTodayISO();
     const now = new Date();
     const q = state.searchQuery.trim().toLowerCase();
@@ -122,30 +151,221 @@
 
   function handleDelete(id) {
     state.expenses = state.expenses.filter((x) => x.id !== id);
-    AppStorage.saveData(state.expenses, state.budget);
+    AppStorage.saveData(state.expenses, state.budget, state.categories);
     refreshApp();
-    showToast("Expense deleted");
+    showToast("Record deleted");
   }
 
   function refreshApp() {
+    AppUI.populateCategorySelects(state.categories, historyCategoryFilter, categoryInput);
+    AppUI.renderQuickCategories(quickCatsContainer, state.categories, (cat) => openEntrySheet(cat));
     AppUI.renderHome(state.expenses, state.budget, handleEdit, handleDelete);
-    AppUI.renderHistory(getFilteredExpenses(), handleEdit, handleDelete);
-    AppUI.renderAnalytics(state.expenses);
+    AppUI.renderHistory(getFilteredRecords(), handleEdit, handleDelete);
+    AppUI.renderAnalytics(state.expenses, state.categories);
   }
 
+  /* Calculator Logic */
+  function evaluateCalcExpression(expr) {
+    const sanitized = expr.replace(/[^0-9+\-*/.%]/g, "");
+    if (!sanitized) return "0";
+    const withPercent = sanitized.replace(/(\d+(?:\.\d+)?)%/g, "($1/100)");
+    const result = Function(`"use strict"; return (${withPercent});`)();
+    if (!Number.isFinite(result)) return "Error";
+    return String(Math.round(result * 10000) / 10000);
+  }
+
+  document.getElementById("headerCalcBtn").addEventListener("click", () => {
+    calcModalBackdrop.classList.remove("hidden");
+  });
+
+  document.getElementById("closeCalcBtn").addEventListener("click", () => {
+    calcModalBackdrop.classList.add("hidden");
+  });
+
+  calcModalBackdrop.addEventListener("click", (e) => {
+    if (e.target === calcModalBackdrop) calcModalBackdrop.classList.add("hidden");
+  });
+
+  document.querySelectorAll(".calc-key").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const key = btn.dataset.calc;
+      if (key === "C") {
+        calcExpr = "";
+        calcDisplay.textContent = "0";
+        return;
+      }
+      if (key === "DEL") {
+        calcExpr = calcExpr.slice(0, -1);
+        calcDisplay.textContent = calcExpr || "0";
+        return;
+      }
+      if (key === "=") {
+        const res = evaluateCalcExpression(calcExpr);
+        calcExpr = res === "Error" ? "" : res;
+        calcDisplay.textContent = res;
+        return;
+      }
+      calcExpr += key;
+      calcDisplay.textContent = calcExpr;
+    });
+  });
+
+  document.getElementById("useCalcValueBtn").addEventListener("click", () => {
+    const num = Number(calcDisplay.textContent);
+    if (!Number.isFinite(num) || num <= 0) {
+      showToast("Calculate a positive number first");
+      return;
+    }
+    calcModalBackdrop.classList.add("hidden");
+    openEntrySheet();
+    amountInput.value = String(num);
+  });
+
+  /* 10 Dots Menu Logic */
+  function buildTenDotsMenu() {
+    const actions = [
+      {
+        title: "Quick Add Income",
+        run: () => openEntrySheet("Income", null, "income")
+      },
+      {
+        title: "Add Custom Category",
+        run: () => switchScreen("settings")
+      },
+      {
+        title: "Export CSV Report",
+        run: () => {
+          AppStorage.exportCSV(state.expenses);
+          showToast("CSV report exported");
+        }
+      },
+      {
+        title: "Copy Summary Text",
+        run: () => {
+          const exp = state.expenses.filter((x) => x.type !== "income").reduce((s, x) => s + Number(x.amount || 0), 0);
+          const inc = state.expenses.filter((x) => x.type === "income").reduce((s, x) => s + Number(x.amount || 0), 0);
+          const summary = `My Khata Summary (${AppUI.getTodayISO()}): Income ${AppUI.formatRs(inc)} | Spent ${AppUI.formatRs(exp)} | Net ${AppUI.formatRs(inc - exp)}`;
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(summary).then(() => showToast("Summary copied")).catch(() => showToast(summary));
+          } else {
+            showToast("Summary ready");
+          }
+        }
+      },
+      {
+        title: "Daily Average Expense",
+        run: () => {
+          const expList = state.expenses.filter((x) => x.type !== "income");
+          const totalExp = expList.reduce((s, x) => s + Number(x.amount || 0), 0);
+          const uniqueDays = new Set(expList.map((x) => x.date)).size || 1;
+          showToast(`Avg / day: ${AppUI.formatRs(totalExp / uniqueDays)}`);
+        }
+      },
+      {
+        title: "Top Spending Category",
+        run: () => {
+          const totals = {};
+          state.expenses.filter((x) => x.type !== "income").forEach((x) => {
+            totals[x.category] = (totals[x.category] || 0) + Number(x.amount || 0);
+          });
+          const top = Object.entries(totals).sort((a, b) => b[1] - a[1])[0];
+          showToast(top ? `Top: ${top[0]} (${AppUI.formatRs(top[1])})` : "No expenses yet");
+        }
+      },
+      {
+        title: "Budget Status Check",
+        run: () => {
+          const totalExp = state.expenses.filter((x) => x.type !== "income").reduce((s, x) => s + Number(x.amount || 0), 0);
+          const pct = state.budget > 0 ? Math.round((totalExp / state.budget) * 100) : 0;
+          showToast(state.budget > 0 ? `Used ${pct}% of ${AppUI.formatRs(state.budget)}` : "Budget not set yet");
+        }
+      },
+      {
+        title: "Download JSON Backup",
+        run: () => {
+          AppStorage.exportJSON(state.expenses, state.budget, state.categories);
+          showToast("JSON backup downloaded");
+        }
+      },
+      {
+        title: "Reset History Filters",
+        run: () => {
+          state.timeFilter = "ALL";
+          state.categoryFilter = "ALL";
+          state.searchQuery = "";
+          document.getElementById("historySearchInput").value = "";
+          historyCategoryFilter.value = "ALL";
+          document.querySelectorAll("#timeFilterGroup .pill-btn").forEach((b) => {
+            b.classList.toggle("active", b.dataset.time === "ALL");
+          });
+          switchScreen("history");
+          refreshApp();
+          showToast("Filters reset");
+        }
+      },
+      {
+        title: "Open Spending Report",
+        run: () => switchScreen("analytics")
+      }
+    ];
+
+    tenDotsList.innerHTML = "";
+    actions.forEach((act, idx) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "dot-action-item";
+
+      const left = document.createElement("span");
+      left.className = "dot-action-left";
+
+      const num = document.createElement("span");
+      num.className = "dot-num";
+      num.textContent = String(idx + 1);
+
+      const label = document.createElement("span");
+      label.textContent = act.title;
+
+      left.append(num, label);
+
+      const arrow = document.createElement("span");
+      arrow.className = "dot-arrow";
+      arrow.textContent = "›";
+
+      btn.append(left, arrow);
+      btn.addEventListener("click", () => {
+        tenDotsBackdrop.classList.add("hidden");
+        act.run();
+      });
+      tenDotsList.appendChild(btn);
+    });
+  }
+
+  document.getElementById("tenDotsBtn").addEventListener("click", () => {
+    buildTenDotsMenu();
+    tenDotsBackdrop.classList.remove("hidden");
+  });
+
+  document.getElementById("closeTenDotsBtn").addEventListener("click", () => {
+    tenDotsBackdrop.classList.add("hidden");
+  });
+
+  tenDotsBackdrop.addEventListener("click", (e) => {
+    if (e.target === tenDotsBackdrop) tenDotsBackdrop.classList.add("hidden");
+  });
+
+  /* Navigation & Sheet */
   document.querySelectorAll(".nav-item").forEach((btn) => {
     btn.addEventListener("click", () => switchScreen(btn.dataset.screen));
   });
 
   document.getElementById("seeAllBtn").addEventListener("click", () => switchScreen("history"));
-  document.getElementById("quickBudgetBtn").addEventListener("click", () => switchScreen("settings"));
-
+  document.getElementById("quickIncomeOpenBtn").addEventListener("click", () => openEntrySheet("Income", null, "income"));
   document.getElementById("fabAddBtn").addEventListener("click", () => openEntrySheet());
-  document.querySelectorAll(".quick-cat-btn").forEach((btn) => {
-    btn.addEventListener("click", () => openEntrySheet(btn.dataset.quickCat));
-  });
-
   document.getElementById("closeSheetBtn").addEventListener("click", closeEntrySheet);
+
+  typeExpenseBtn.addEventListener("click", () => setRecordType("expense"));
+  typeIncomeBtn.addEventListener("click", () => setRecordType("income"));
+
   sheetBackdrop.addEventListener("click", (e) => {
     if (e.target === sheetBackdrop) closeEntrySheet();
   });
@@ -165,9 +385,11 @@
 
     if (state.editingId) {
       state.expenses = state.expenses.map((item) =>
-        item.id === state.editingId ? { ...item, amount, title, category, date, note } : item
+        item.id === state.editingId
+          ? { ...item, amount, title, category, date, note, type: state.recordType }
+          : item
       );
-      showToast("Expense updated");
+      showToast("Record updated");
     } else {
       state.expenses.unshift({
         id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
@@ -175,24 +397,26 @@
         title,
         category,
         date,
-        note
+        note,
+        type: state.recordType
       });
-      showToast("Expense saved");
+      showToast(state.recordType === "income" ? "Income added" : "Expense saved");
     }
 
-    AppStorage.saveData(state.expenses, state.budget);
+    AppStorage.saveData(state.expenses, state.budget, state.categories);
     closeEntrySheet();
     refreshApp();
   });
 
+  /* Filters */
   document.getElementById("historySearchInput").addEventListener("input", (e) => {
     state.searchQuery = e.target.value;
-    AppUI.renderHistory(getFilteredExpenses(), handleEdit, handleDelete);
+    AppUI.renderHistory(getFilteredRecords(), handleEdit, handleDelete);
   });
 
-  document.getElementById("historyCategoryFilter").addEventListener("change", (e) => {
+  historyCategoryFilter.addEventListener("change", (e) => {
     state.categoryFilter = e.target.value;
-    AppUI.renderHistory(getFilteredExpenses(), handleEdit, handleDelete);
+    AppUI.renderHistory(getFilteredRecords(), handleEdit, handleDelete);
   });
 
   document.querySelectorAll("#timeFilterGroup .pill-btn").forEach((btn) => {
@@ -200,10 +424,11 @@
       document.querySelectorAll("#timeFilterGroup .pill-btn").forEach((b) => b.classList.remove("active"));
       btn.classList.add("active");
       state.timeFilter = btn.dataset.time;
-      AppUI.renderHistory(getFilteredExpenses(), handleEdit, handleDelete);
+      AppUI.renderHistory(getFilteredRecords(), handleEdit, handleDelete);
     });
   });
 
+  /* Settings */
   document.getElementById("settingsSaveBudgetBtn").addEventListener("click", () => {
     const val = Number(settingsBudgetInput.value);
     if (!Number.isFinite(val) || val < 0) {
@@ -211,13 +436,36 @@
       return;
     }
     state.budget = val;
-    AppStorage.saveData(state.expenses, state.budget);
+    AppStorage.saveData(state.expenses, state.budget, state.categories);
     refreshApp();
     showToast("Monthly budget saved");
   });
 
+  document.getElementById("addCustomCategoryBtn").addEventListener("click", () => {
+    const name = customCategoryInput.value.trim();
+    if (!name) {
+      showToast("Enter a category name");
+      return;
+    }
+    const exists = state.categories.some((c) => c.toLowerCase() === name.toLowerCase());
+    if (exists) {
+      showToast("Category already exists");
+      return;
+    }
+    state.categories.push(name);
+    AppStorage.saveData(state.expenses, state.budget, state.categories);
+    customCategoryInput.value = "";
+    refreshApp();
+    showToast("Category added");
+  });
+
+  document.getElementById("exportCsvBtn").addEventListener("click", () => {
+    AppStorage.exportCSV(state.expenses);
+    showToast("CSV report exported");
+  });
+
   document.getElementById("exportBackupBtn").addEventListener("click", () => {
-    AppStorage.exportJSON(state.expenses, state.budget);
+    AppStorage.exportJSON(state.expenses, state.budget, state.categories);
     showToast("Backup downloaded");
   });
 
@@ -228,7 +476,8 @@
       const restored = await AppStorage.parseBackupFile(file);
       state.expenses = restored.expenses;
       state.budget = restored.budget;
-      AppStorage.saveData(state.expenses, state.budget);
+      state.categories = restored.categories;
+      AppStorage.saveData(state.expenses, state.budget, state.categories);
       refreshApp();
       showToast("Backup restored");
     } catch (err) {
@@ -238,10 +487,10 @@
   });
 
   document.getElementById("clearAllDataBtn").addEventListener("click", () => {
-    if (!confirm("Are you sure you want to delete all expenses and budget data?")) return;
+    if (!confirm("Are you sure you want to delete all records and budget data?")) return;
     state.expenses = [];
     state.budget = 0;
-    AppStorage.saveData(state.expenses, state.budget);
+    AppStorage.saveData(state.expenses, state.budget, state.categories);
     refreshApp();
     showToast("All data cleared");
   });
@@ -249,6 +498,7 @@
   const saved = AppStorage.loadData();
   state.expenses = saved.expenses;
   state.budget = saved.budget;
+  state.categories = saved.categories;
   document.getElementById("todayDateLabel").textContent = AppUI.getTodayISO();
   refreshApp();
 })();
