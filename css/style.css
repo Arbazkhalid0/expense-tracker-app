@@ -1089,3 +1089,8 @@ body {
     justify-items: center;
   }
 }
+.header-mini-links {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
