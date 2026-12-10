@@ -1,32 +1,4 @@
-:root {
-  --bg-main: #090d16;
-  --bg-card: #111827;
-  --bg-card-alt: #172033;
-  --bg-input: #0c1220;
-  --border-subtle: rgba(212, 175, 55, 0.16);
-  --border-focus: #d4af37;
-
-  --text-primary: #f8fafc;
-  --text-secondary: #cbd5e1;
-  --text-muted: #94a3b8;
-
-  --gold: #d4af37;
-  --gold-soft: rgba(212, 175, 55, 0.14);
-  --emerald: #10b981;
-  --emerald-soft: rgba(16, 185, 129, 0.14);
-  --crimson: #ef4444;
-  --crimson-soft: rgba(239, 68, 68, 0.15);
-  --amber: #f59e0b;
-
-  --radius-lg: 18px;
-  --radius-md: 12px;
-  --radius-sm: 8px;
-  --shadow-card: 0 12px 28px rgba(0, 0, 0, 0.35);
-}
-
-*,
-*::before,
-*::after {
+* {
   box-sizing: border-box;
 }
 
@@ -37,377 +9,338 @@
 body {
   margin: 0;
   padding: 16px;
-  background: radial-gradient(circle at top, #141e33 0%, var(--bg-main) 55%);
-  color: var(--text-primary);
-  font-family: "Noto Nastaliq Urdu", "Plus Jakarta Sans", sans-serif;
+  background-color: #ffffff;
+  color: #111827;
+  font-family: "Noto Nastaliq Urdu", "Inter", sans-serif;
   line-height: 2;
-  min-height: 100vh;
 }
 
-.app-shell {
-  max-width: 680px;
+.container {
+  max-width: 660px;
   margin: 0 auto;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 14px;
 }
 
-/* ٹاپ ہیڈر */
-.top-header {
-  background: linear-gradient(135deg, #131c31 0%, #0d1322 100%);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-lg);
+/* ہیڈر */
+.header {
+  background-color: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
   padding: 14px 16px;
   display: flex;
-  align-items: center;
   justify-content: space-between;
+  align-items: center;
   gap: 10px;
   flex-wrap: wrap;
-  box-shadow: var(--shadow-card);
 }
 
-.brand-wrap {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.brand-badge {
-  width: 44px;
-  height: 44px;
-  border-radius: 12px;
-  background: linear-gradient(135deg, #e2c059, #a67c1e);
-  color: #090d16;
-  font-family: "Plus Jakarta Sans", sans-serif;
-  font-weight: 700;
-  font-size: 1rem;
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
-}
-
-.app-title {
+.header h1 {
   margin: 0;
   font-size: 1.2rem;
   font-weight: 700;
-  color: var(--gold);
+  color: #111827;
   line-height: 1.6;
 }
 
-.app-subtitle {
+.subtitle {
   margin: 0;
   font-size: 0.78rem;
-  color: var(--text-muted);
+  color: #6b7280;
   line-height: 1.5;
 }
 
-.header-actions {
+.header-btns {
   display: flex;
   gap: 8px;
 }
 
-/* سمری کارڈز */
-.summary-grid {
+/* خلاصہ باکسز */
+.summary-row {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 10px;
 }
 
-.summary-card {
-  background: var(--bg-card);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-md);
+.box {
+  background-color: #f9fafb;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
   padding: 12px;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
   gap: 4px;
-  box-shadow: var(--shadow-card);
 }
 
-.summary-card .label {
+.box-label {
   font-size: 0.78rem;
-  color: var(--text-muted);
+  color: #6b7280;
   line-height: 1.5;
 }
 
-.summary-card .value {
-  font-family: "Plus Jakarta Sans", sans-serif;
+.box-val {
+  font-family: "Inter", sans-serif;
   font-size: 1rem;
   font-weight: 700;
   line-height: 1.3;
   word-break: break-word;
 }
 
-.card-budget .value {
-  color: var(--gold);
+.blue {
+  color: #2563eb;
 }
 
-.card-expense .value {
-  color: var(--crimson);
+.red {
+  color: #dc2626;
 }
 
-.card-balance .value {
-  color: var(--emerald);
+.green {
+  color: #16a34a;
 }
 
-.card-balance.over-budget .value {
-  color: var(--crimson);
+.card-balance.over-budget .box-val {
+  color: #dc2626;
 }
 
-/* بجٹ پروگریس میٹر */
-.budget-meter-box {
-  background: var(--bg-card);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-md);
-  padding: 12px 14px;
+/* پینلز */
+.panel {
+  background-color: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  padding: 14px 16px;
 }
 
-.meter-top {
+.panel-head {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  margin-bottom: 10px;
+}
+
+.panel-title {
+  margin: 0 0 10px;
+  font-size: 0.98rem;
+  font-weight: 700;
+  color: #111827;
+  line-height: 1.6;
+}
+
+.panel-head .panel-title {
+  margin-bottom: 0;
+}
+
+/* پروگریس بار */
+.progress-top {
+  display: flex;
+  justify-content: space-between;
   font-size: 0.8rem;
-  color: var(--text-secondary);
-  margin-bottom: 8px;
+  color: #4b5563;
+  margin-bottom: 6px;
   line-height: 1.5;
 }
 
-.progress-track {
+.track {
   width: 100%;
-  height: 9px;
-  background: var(--bg-input);
+  height: 8px;
+  background-color: #e5e7eb;
   border-radius: 999px;
   overflow: hidden;
 }
 
-.progress-fill {
+.fill {
   height: 100%;
-  background: linear-gradient(90deg, var(--emerald), var(--gold));
+  background-color: #2563eb;
   border-radius: 999px;
-  transition: width 0.25s ease, background 0.25s ease;
+  transition: width 0.2s ease, background-color 0.2s ease;
 }
 
-.progress-fill.warning {
-  background: linear-gradient(90deg, var(--gold), var(--amber));
+.fill.warning {
+  background-color: #d97706;
 }
 
-.progress-fill.danger {
-  background: var(--crimson);
+.fill.danger {
+  background-color: #dc2626;
 }
 
-/* کارڈز اور فارم */
-.card {
-  background: var(--bg-card);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-lg);
-  padding: 16px;
-  box-shadow: var(--shadow-card);
-}
-
-.card-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 12px;
-}
-
-.card-head h2 {
-  margin: 0;
-  font-size: 1rem;
-  font-weight: 700;
-  color: var(--text-primary);
-  line-height: 1.6;
-}
-
-.expense-form {
+/* فارم اور ان پٹس */
+.form {
   display: flex;
   flex-direction: column;
   gap: 12px;
 }
 
-.form-row,
-.filter-controls {
+.grid-2 {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
   gap: 12px;
 }
 
-.field {
+.input-group {
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 4px;
 }
 
-.field label {
+.input-group label {
   font-size: 0.8rem;
-  color: var(--text-secondary);
+  color: #374151;
   line-height: 1.5;
 }
 
-.field input,
-.field select {
+.input-group input,
+.input-group select {
   width: 100%;
-  background: var(--bg-input);
-  color: var(--text-primary);
-  border: 1px solid rgba(148, 163, 184, 0.22);
-  border-radius: var(--radius-sm);
-  padding: 10px 12px;
-  font-family: "Noto Nastaliq Urdu", "Plus Jakarta Sans", sans-serif;
-  font-size: 0.9rem;
+  background-color: #ffffff;
+  color: #111827;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  padding: 9px 11px;
+  font-family: "Noto Nastaliq Urdu", "Inter", sans-serif;
+  font-size: 0.88rem;
   line-height: 1.6;
+}
+
+.input-group input:focus,
+.input-group select:focus {
   outline: none;
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  border-color: #2563eb;
 }
 
-.field input:focus,
-.field select:focus {
-  border-color: var(--border-focus);
-  box-shadow: 0 0 0 3px var(--gold-soft);
-}
-
-.form-footer {
+.form-actions {
   display: flex;
   justify-content: flex-end;
-  gap: 10px;
-  margin-top: 4px;
+  gap: 8px;
 }
 
 /* بٹنز */
 .btn {
-  border: none;
-  border-radius: var(--radius-sm);
-  padding: 8px 14px;
-  font-family: "Noto Nastaliq Urdu", "Plus Jakarta Sans", sans-serif;
-  font-size: 0.84rem;
+  border-radius: 8px;
+  padding: 7px 13px;
+  font-family: "Noto Nastaliq Urdu", "Inter", sans-serif;
+  font-size: 0.82rem;
   font-weight: 600;
   line-height: 1.6;
   cursor: pointer;
-  transition: transform 0.12s ease, opacity 0.2s ease, background-color 0.2s ease;
 }
 
-.btn:active {
-  transform: scale(0.98);
+.btn-blue {
+  background-color: #2563eb;
+  color: #ffffff;
+  border: 1px solid #2563eb;
 }
 
-.btn-primary {
-  background: linear-gradient(135deg, #e2c059, #b88924);
-  color: #090d16;
+.btn-outline {
+  background-color: #ffffff;
+  color: #2563eb;
+  border: 1px solid #bfdbfe;
 }
 
-.btn-secondary {
-  background: var(--bg-card-alt);
-  color: var(--text-secondary);
-  border: 1px solid rgba(148, 163, 184, 0.2);
+.btn-danger-outline {
+  background-color: #ffffff;
+  color: #dc2626;
+  border: 1px solid #fecaca;
 }
 
-.btn-ghost {
-  background: var(--gold-soft);
-  color: var(--gold);
-  border: 1px solid var(--border-subtle);
+.btn-light {
+  background-color: #f3f4f6;
+  color: #374151;
+  border: 1px solid #d1d5db;
 }
 
-.btn-danger-soft {
-  background: var(--crimson-soft);
-  color: #fca5a5;
-  border: 1px solid rgba(239, 68, 68, 0.25);
-}
-
-/* لسٹ اور آئٹمز */
-.badge {
-  background: var(--bg-card-alt);
-  color: var(--gold);
-  border: 1px solid var(--border-subtle);
+/* فہرست */
+.pill {
+  background-color: #f3f4f6;
+  color: #374151;
   border-radius: 999px;
   padding: 2px 10px;
   font-size: 0.75rem;
   line-height: 1.6;
 }
 
-.expense-list {
+.list {
   list-style: none;
   margin: 0;
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
 }
 
 .expense-item {
-  background: var(--bg-card-alt);
-  border: 1px solid rgba(148, 163, 184, 0.14);
-  border-radius: var(--radius-md);
-  padding: 12px;
+  background-color: #f9fafb;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  padding: 10px 12px;
   display: flex;
-  align-items: center;
   justify-content: space-between;
+  align-items: center;
   gap: 10px;
 }
 
 .expense-main {
   display: flex;
   flex-direction: column;
-  gap: 2px;
   min-width: 0;
 }
 
 .expense-title {
-  font-size: 0.92rem;
+  font-size: 0.9rem;
   font-weight: 700;
-  color: var(--text-primary);
+  color: #111827;
   line-height: 1.6;
   word-break: break-word;
 }
 
 .expense-meta {
-  font-size: 0.75rem;
-  color: var(--text-muted);
+  font-size: 0.74rem;
+  color: #6b7280;
   line-height: 1.5;
 }
 
 .expense-side {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   flex-shrink: 0;
 }
 
 .expense-amount {
-  font-family: "Plus Jakarta Sans", sans-serif;
-  font-size: 0.92rem;
+  font-family: "Inter", sans-serif;
+  font-size: 0.88rem;
   font-weight: 700;
-  color: var(--crimson);
+  color: #dc2626;
 }
 
 .icon-btn {
-  background: var(--bg-input);
-  color: var(--text-secondary);
-  border: 1px solid rgba(148, 163, 184, 0.2);
-  border-radius: 7px;
-  padding: 4px 8px;
+  background-color: #ffffff;
+  color: #374151;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  padding: 3px 8px;
   font-family: "Noto Nastaliq Urdu", sans-serif;
   font-size: 0.72rem;
   line-height: 1.5;
   cursor: pointer;
 }
 
-.icon-btn.delete:hover {
-  color: #fca5a5;
-  border-color: rgba(239, 68, 68, 0.4);
+.icon-btn.delete {
+  color: #dc2626;
+  border-color: #fecaca;
 }
 
-.empty-state {
+.empty {
   text-align: center;
-  padding: 18px 10px;
-  color: var(--text-muted);
-  font-size: 0.85rem;
+  color: #6b7280;
+  font-size: 0.84rem;
+  margin: 8px 0 0;
 }
 
 /* کیٹیگری بریک ڈاؤن */
-.breakdown-list {
+.breakdown {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
 }
 
 .breakdown-row {
@@ -419,97 +352,82 @@ body {
 .breakdown-info {
   display: flex;
   justify-content: space-between;
-  font-size: 0.8rem;
-  color: var(--text-secondary);
+  font-size: 0.78rem;
+  color: #374151;
   line-height: 1.5;
 }
 
 .breakdown-bar {
   height: 6px;
-  background: var(--bg-input);
+  background-color: #e5e7eb;
   border-radius: 999px;
   overflow: hidden;
 }
 
 .breakdown-fill {
   height: 100%;
-  background: var(--gold);
+  background-color: #2563eb;
   border-radius: 999px;
 }
 
 /* ماڈل اور ٹوسٹ */
-.modal-backdrop {
+.modal {
   position: fixed;
   inset: 0;
-  background: rgba(3, 7, 18, 0.75);
+  background-color: rgba(17, 24, 39, 0.45);
   display: grid;
   place-items: center;
   padding: 16px;
   z-index: 50;
 }
 
-.modal-box {
+.modal-card {
   width: 100%;
-  max-width: 420px;
-  background: var(--bg-card);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-lg);
-  padding: 18px;
-  box-shadow: var(--shadow-card);
+  max-width: 390px;
+  background-color: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  padding: 16px;
 }
 
-.modal-box h3 {
-  margin: 0 0 6px;
-  color: var(--gold);
+.modal-card h3 {
+  margin: 0 0 10px;
   font-size: 1rem;
+  color: #111827;
   line-height: 1.6;
 }
 
-.modal-desc {
-  margin: 0 0 12px;
-  font-size: 0.8rem;
-  color: var(--text-muted);
-  line-height: 1.6;
-}
-
-.modal-actions {
+.modal-btns {
   display: flex;
   justify-content: flex-end;
   gap: 8px;
-  margin-top: 14px;
+  margin-top: 12px;
 }
 
 .toast {
   position: fixed;
-  bottom: 18px;
+  bottom: 16px;
   left: 50%;
   transform: translateX(-50%);
-  background: #1e293b;
-  color: var(--text-primary);
-  border: 1px solid var(--border-subtle);
+  background-color: #111827;
+  color: #ffffff;
   border-radius: 999px;
-  padding: 8px 16px;
-  font-size: 0.82rem;
+  padding: 7px 15px;
+  font-size: 0.8rem;
   line-height: 1.5;
   z-index: 60;
-  box-shadow: var(--shadow-card);
 }
 
-/* فوٹر */
-.app-footer {
+.footer {
   text-align: center;
   font-size: 0.75rem;
-  color: var(--text-muted);
-  padding: 4px 0 12px;
+  color: #6b7280;
+  padding: 4px 0 10px;
 }
 
-@media (max-width: 560px) {
-  .summary-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .form-row,
-  .filter-controls {
+@media (max-width: 540px) {
+  .summary-row,
+  .grid-2 {
     grid-template-columns: 1fr;
   }
 }
