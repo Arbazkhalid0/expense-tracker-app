@@ -1,14 +1,14 @@
 const AppUI = (() => {
   const CAT_ICONS = {
-    "خوراک": "🍽️",
-    "سفر": "🚕",
-    "بلز": "⚡",
-    "شاپنگ": "🛍️",
-    "کاروبار": "💼",
-    "دیگر": "📦"
+    Food: "🍽️",
+    Travel: "🚕",
+    Bills: "⚡",
+    Shopping: "🛍️",
+    Business: "💼",
+    Other: "📦"
   };
 
-  const CATEGORIES = ["خوراک", "سفر", "بلز", "شاپنگ", "کاروبار", "دیگر"];
+  const CATEGORIES = ["Food", "Travel", "Bills", "Shopping", "Business", "Other"];
 
   function formatRs(val) {
     const num = Number(val) || 0;
@@ -53,7 +53,6 @@ const AppUI = (() => {
 
     const amount = document.createElement("span");
     amount.className = "tx-amount";
-    amount.setAttribute("dir", "ltr");
     amount.textContent = `- ${formatRs(item.amount)}`;
 
     const actions = document.createElement("div");
@@ -62,13 +61,13 @@ const AppUI = (() => {
     const editBtn = document.createElement("button");
     editBtn.type = "button";
     editBtn.className = "mini-action";
-    editBtn.textContent = "ایڈٹ";
+    editBtn.textContent = "Edit";
     editBtn.addEventListener("click", () => onEdit(item.id));
 
     const delBtn = document.createElement("button");
     delBtn.type = "button";
     delBtn.className = "mini-action del";
-    delBtn.textContent = "حذف";
+    delBtn.textContent = "Delete";
     delBtn.addEventListener("click", () => onDelete(item.id));
 
     actions.append(editBtn, delBtn);
@@ -90,7 +89,7 @@ const AppUI = (() => {
     heroBalance.textContent = formatRs(balance);
     heroBalance.classList.toggle("negative", balance < 0);
 
-    document.getElementById("budgetBadge").textContent = `بجٹ: ${formatRs(budget)}`;
+    document.getElementById("budgetBadge").textContent = `Budget: ${formatRs(budget)}`;
     document.getElementById("homeTotalExpense").textContent = formatRs(totalExpense);
     document.getElementById("homeTodayExpense").textContent = formatRs(todayExpense);
 
@@ -101,15 +100,15 @@ const AppUI = (() => {
 
     const alertText = document.getElementById("budgetAlertText");
     if (budget <= 0) {
-      alertText.textContent = "اوپر سے ماہانہ بجٹ مقرر کریں";
+      alertText.textContent = "Set a monthly budget from top";
     } else if (pct >= 100) {
       fill.classList.add("over");
-      alertText.textContent = "خبردار! ماہانہ بجٹ مکمل ہو گیا";
+      alertText.textContent = "Alert! Monthly budget reached";
     } else if (pct >= 80) {
       fill.classList.add("warn");
-      alertText.textContent = "بجٹ کے اختتام کے قریب ہیں";
+      alertText.textContent = "Approaching budget limit";
     } else {
-      alertText.textContent = "بجٹ کنٹرول میں ہے";
+      alertText.textContent = "Budget is on track";
     }
     document.getElementById("budgetPercentLabel").textContent = `${pct}%`;
 
@@ -186,7 +185,6 @@ const AppUI = (() => {
       label.textContent = `${CAT_ICONS[cat]} ${cat}`;
 
       const val = document.createElement("span");
-      val.setAttribute("dir", "ltr");
       val.textContent = `${formatRs(catSum)} (${pct}%)`;
 
       top.append(label, val);
