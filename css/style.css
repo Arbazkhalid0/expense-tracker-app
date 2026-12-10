@@ -968,3 +968,124 @@ body {
   font-size: 0.78rem;
   z-index: 70;
 }
+/* Category Rings Card */
+.rings-card {
+  background-color: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 18px;
+  padding: 14px;
+}
+
+.rings-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.rings-head h3 {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: #111827;
+}
+
+.rings-sub {
+  display: block;
+  font-size: 0.72rem;
+  color: #6b7280;
+}
+
+.rings-income-tag {
+  background-color: #f0fdf4;
+  color: #15803d;
+  border: 1px solid #bbf7d0;
+  border-radius: 999px;
+  padding: 3px 10px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.rings-body {
+  display: grid;
+  grid-template-columns: 184px 1fr;
+  align-items: center;
+  gap: 12px;
+}
+
+.rings-circle-wrap {
+  position: relative;
+  width: 184px;
+  height: 184px;
+  display: grid;
+  place-items: center;
+}
+
+.rings-center-label {
+  position: absolute;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  pointer-events: none;
+}
+
+.rings-center-label span {
+  font-size: 0.68rem;
+  color: #6b7280;
+}
+
+.rings-center-label strong {
+  font-size: 0.84rem;
+  font-weight: 800;
+  color: #111827;
+}
+
+.rings-legend {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ring-legend-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ring-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.ring-legend-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+}
+
+.ring-legend-text strong {
+  font-size: 0.78rem;
+  color: #111827;
+}
+
+.ring-legend-text small {
+  font-size: 0.7rem;
+  color: #6b7280;
+}
+
+.rings-empty {
+  margin: 0;
+  font-size: 0.78rem;
+  color: #6b7280;
+}
+
+@media (max-width: 420px) {
+  .rings-body {
+    grid-template-columns: 1fr;
+    justify-items: center;
+  }
+}
