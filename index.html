@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="ur" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>اخراجات کا کھاتہ | Expense Tracker</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Nastaliq+Urdu:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- ٹاپ ہیڈر -->
+    <header class="top-header">
+      <div class="brand-wrap">
+        <span class="brand-badge">AK</span>
+        <div>
+          <h1 class="app-title">اخراجات کا کھاتہ</h1>
+          <p class="app-subtitle">اسمارٹ بجٹ اور خرچ مینیجر</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button id="openBudgetBtn" class="btn btn-ghost" type="button" title="ماہانہ بجٹ سیٹ کریں">
+          بجٹ
+        </button>
+        <button id="resetDataBtn" class="btn btn-danger-soft" type="button" title="تمام ڈیٹا صاف کریں">
+          ری سیٹ
+        </button>
+      </div>
+    </header>
+
+    <!-- خلاصہ کارڈ (Summary Cards) -->
+    <section class="summary-grid" aria-label="مالی خلاصہ">
+      <div class="summary-card card-budget">
+        <span class="label">کل بجٹ</span>
+        <strong id="totalBudgetDisplay" class="value" dir="ltr">Rs. 0</strong>
+      </div>
+      <div class="summary-card card-expense">
+        <span class="label">کل خرچ</span>
+        <strong id="totalExpenseDisplay" class="value" dir="ltr">Rs. 0</strong>
+      </div>
+      <div class="summary-card card-balance">
+        <span class="label">باقی رقم</span>
+        <strong id="remainingBalanceDisplay" class="value" dir="ltr">Rs. 0</strong>
+      </div>
+    </section>
+
+    <!-- بجٹ پروگریس بار اور الرٹ -->
+    <section class="budget-meter-box">
+      <div class="meter-top">
+        <span id="budgetStatusText">ماہانہ بجٹ کا استعمال</span>
+        <span id="budgetPercentText" dir="ltr">0%</span>
+      </div>
+      <div class="progress-track">
+        <div id="budgetProgressFill" class="progress-fill" style="width: 0%;"></div>
+      </div>
+    </section>
+
+    <!-- نیا خرچ شامل کرنے کا فارم -->
+    <section class="card form-card">
+      <div class="card-head">
+        <h2>نیا خرچ درج کریں</h2>
+      </div>
+      <form id="expenseForm" class="expense-form">
+        <div class="form-row">
+          <div class="field">
+            <label for="titleInput">تفصیل / عنوان</label>
+            <input
+              id="titleInput"
+              type="text"
+              placeholder="مثلاً چائے، کرایہ، بل، گروسری"
+              required
+            />
+          </div>
+          <div class="field">
+            <label for="amountInput">رقم (Rs.)</label>
+            <input
+              id="amountInput"
+              type="number"
+              min="1"
+              step="any"
+              placeholder="0"
+              dir="ltr"
+              required
+            />
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="field">
+            <label for="categoryInput">کیٹیگری</label>
+            <select id="categoryInput">
+              <option value="خوراک">خوراک و ناشتہ</option>
+              <option value="سفر">سفر و کرایہ</option>
+              <option value="بلز">بلز و ریچارج</option>
+              <option value="شاپنگ">خریداری</option>
+              <option value="کاروبار">کام / کاروبار</option>
+              <option value="دیگر">دیگر</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="dateInput">تاریخ</label>
+            <input id="dateInput" type="date" dir="ltr" required />
+          </div>
+        </div>
+
+        <div class="form-footer">
+          <button id="cancelEditBtn" class="btn btn-secondary hidden" type="button">
+            منسوخ کریں
+          </button>
+          <button id="submitExpenseBtn" class="btn btn-primary" type="submit">
+            + خرچ محفوظ کریں
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <!-- فلٹر اور سرچ -->
+    <section class="card filter-card">
+      <div class="filter-controls">
+        <div class="field">
+          <label for="categoryFilter">کیٹیگری فلٹر</label>
+          <select id="categoryFilter">
+            <option value="ALL">تمام کیٹیگریز</option>
+            <option value="خوراک">خوراک و ناشتہ</option>
+            <option value="سفر">سفر و کرایہ</option>
+            <option value="بلز">بلز و ریچارج</option>
+            <option value="شاپنگ">خریداری</option>
+            <option value="کاروبار">کام / کاروبار</option>
+            <option value="دیگر">دیگر</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="searchInput">تلاش کریں</label>
+          <input
+            id="searchInput"
+            type="search"
+            placeholder="تفصیل یا کیٹیگری لکھیں..."
+          />
+        </div>
+      </div>
+    </section>
+
+    <!-- اخراجات کی فہرست -->
+    <section class="card list-card">
+      <div class="card-head list-head">
+        <h2>اخراجات کی فہرست</h2>
+        <span id="itemCountBadge" class="badge">0 اندراجات</span>
+      </div>
+      <ul id="expenseList" class="expense-list"></ul>
+      <div id="emptyState" class="empty-state hidden">
+        <p>ابھی کوئی خرچ درج نہیں کیا گیا۔ اوپر فارم سے پہلا خرچ شامل کریں۔</p>
+      </div>
+    </section>
+
+    <!-- کیٹیگری وائز مختصر رپورٹ -->
+    <section class="card breakdown-card">
+      <div class="card-head">
+        <h2>کیٹیگری کے حساب سے خلاصہ</h2>
+      </div>
+      <div id="categoryBreakdown" class="breakdown-list"></div>
+    </section>
+
+    <!-- کم سے کم اور صاف فوٹر -->
+    <footer class="app-footer">
+      <span>ڈیزائن و ڈیولپمنٹ: ایاز خالد</span>
+    </footer>
+  </div>
+
+  <!-- بجٹ سیٹ کرنے کا ماڈل -->
+  <div id="budgetModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="budgetModalTitle">
+    <div class="modal-box">
+      <h3 id="budgetModalTitle">ماہانہ بجٹ مقرر کریں</h3>
+      <p class="modal-desc">اپنا کل ماہانہ یا ہفتہ وار بجٹ درج کریں تاکہ خرچ کا موازنہ ہو سکے۔</p>
+      <div class="field">
+        <label for="budgetInput">بجٹ کی رقم (Rs.)</label>
+        <input id="budgetInput" type="number" min="0" step="any" dir="ltr" placeholder="مثلاً 25000" />
+      </div>
+      <div class="modal-actions">
+        <button id="closeBudgetBtn" class="btn btn-secondary" type="button">بند کریں</button>
+        <button id="saveBudgetBtn" class="btn btn-primary" type="button">بجٹ سیو کریں</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ٹوسٹ نوٹیفکیشن -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="js/app.js"></script>
+</body>
+</html>
