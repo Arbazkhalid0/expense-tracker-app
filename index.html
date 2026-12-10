@@ -3,189 +3,152 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>اخراجات کا کھاتہ | Expense Tracker</title>
+  <title>اخراجات کا کھاتہ</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Nastaliq+Urdu:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Nastaliq+Urdu:wght@400;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="css/style.css" />
 </head>
 <body>
-  <div class="app-shell">
-    <!-- ٹاپ ہیڈر -->
-    <header class="top-header">
-      <div class="brand-wrap">
-        <span class="brand-badge">AK</span>
-        <div>
-          <h1 class="app-title">اخراجات کا کھاتہ</h1>
-          <p class="app-subtitle">اسمارٹ بجٹ اور خرچ مینیجر</p>
-        </div>
+  <div class="container">
+    <!-- ہیڈر -->
+    <header class="header">
+      <div>
+        <h1>اخراجات کا کھاتہ</h1>
+        <p class="subtitle">روزمرہ خرچ اور بجٹ کا سادہ حساب</p>
       </div>
-      <div class="header-actions">
-        <button id="openBudgetBtn" class="btn btn-ghost" type="button" title="ماہانہ بجٹ سیٹ کریں">
-          بجٹ
-        </button>
-        <button id="resetDataBtn" class="btn btn-danger-soft" type="button" title="تمام ڈیٹا صاف کریں">
-          ری سیٹ
-        </button>
+      <div class="header-btns">
+        <button id="openBudgetBtn" class="btn btn-outline" type="button">بجٹ سیٹ کریں</button>
+        <button id="resetDataBtn" class="btn btn-danger-outline" type="button">ری سیٹ</button>
       </div>
     </header>
 
-    <!-- خلاصہ کارڈ (Summary Cards) -->
-    <section class="summary-grid" aria-label="مالی خلاصہ">
-      <div class="summary-card card-budget">
-        <span class="label">کل بجٹ</span>
-        <strong id="totalBudgetDisplay" class="value" dir="ltr">Rs. 0</strong>
+    <!-- خلاصہ -->
+    <section class="summary-row">
+      <div class="box">
+        <span class="box-label">کل بجٹ</span>
+        <strong id="totalBudgetDisplay" class="box-val blue" dir="ltr">Rs. 0</strong>
       </div>
-      <div class="summary-card card-expense">
-        <span class="label">کل خرچ</span>
-        <strong id="totalExpenseDisplay" class="value" dir="ltr">Rs. 0</strong>
+      <div class="box">
+        <span class="box-label">کل خرچ</span>
+        <strong id="totalExpenseDisplay" class="box-val red" dir="ltr">Rs. 0</strong>
       </div>
-      <div class="summary-card card-balance">
-        <span class="label">باقی رقم</span>
-        <strong id="remainingBalanceDisplay" class="value" dir="ltr">Rs. 0</strong>
+      <div class="box card-balance">
+        <span class="box-label">باقی رقم</span>
+        <strong id="remainingBalanceDisplay" class="box-val green" dir="ltr">Rs. 0</strong>
       </div>
     </section>
 
-    <!-- بجٹ پروگریس بار اور الرٹ -->
-    <section class="budget-meter-box">
-      <div class="meter-top">
-        <span id="budgetStatusText">ماہانہ بجٹ کا استعمال</span>
+    <!-- بجٹ بار -->
+    <section class="panel progress-panel">
+      <div class="progress-top">
+        <span id="budgetStatusText">بجٹ کی حالت</span>
         <span id="budgetPercentText" dir="ltr">0%</span>
       </div>
-      <div class="progress-track">
-        <div id="budgetProgressFill" class="progress-fill" style="width: 0%;"></div>
+      <div class="track">
+        <div id="budgetProgressFill" class="fill" style="width: 0%;"></div>
       </div>
     </section>
 
-    <!-- نیا خرچ شامل کرنے کا فارم -->
-    <section class="card form-card">
-      <div class="card-head">
-        <h2>نیا خرچ درج کریں</h2>
-      </div>
-      <form id="expenseForm" class="expense-form">
-        <div class="form-row">
-          <div class="field">
-            <label for="titleInput">تفصیل / عنوان</label>
-            <input
-              id="titleInput"
-              type="text"
-              placeholder="مثلاً چائے، کرایہ، بل، گروسری"
-              required
-            />
+    <!-- نیا خرچ فارم -->
+    <section class="panel">
+      <h2 class="panel-title">نیا خرچ شامل کریں</h2>
+      <form id="expenseForm" class="form">
+        <div class="grid-2">
+          <div class="input-group">
+            <label for="titleInput">تفصیل</label>
+            <input id="titleInput" type="text" placeholder="مثلاً چائے، کرایہ، بل" required />
           </div>
-          <div class="field">
+          <div class="input-group">
             <label for="amountInput">رقم (Rs.)</label>
-            <input
-              id="amountInput"
-              type="number"
-              min="1"
-              step="any"
-              placeholder="0"
-              dir="ltr"
-              required
-            />
+            <input id="amountInput" type="number" min="1" step="any" placeholder="0" dir="ltr" required />
           </div>
         </div>
 
-        <div class="form-row">
-          <div class="field">
+        <div class="grid-2">
+          <div class="input-group">
             <label for="categoryInput">کیٹیگری</label>
             <select id="categoryInput">
-              <option value="خوراک">خوراک و ناشتہ</option>
-              <option value="سفر">سفر و کرایہ</option>
-              <option value="بلز">بلز و ریچارج</option>
-              <option value="شاپنگ">خریداری</option>
-              <option value="کاروبار">کام / کاروبار</option>
+              <option value="خوراک">خوراک</option>
+              <option value="سفر">سفر</option>
+              <option value="بلز">بلز</option>
+              <option value="شاپنگ">شاپنگ</option>
+              <option value="کاروبار">کاروبار</option>
               <option value="دیگر">دیگر</option>
             </select>
           </div>
-          <div class="field">
+          <div class="input-group">
             <label for="dateInput">تاریخ</label>
             <input id="dateInput" type="date" dir="ltr" required />
           </div>
         </div>
 
-        <div class="form-footer">
-          <button id="cancelEditBtn" class="btn btn-secondary hidden" type="button">
-            منسوخ کریں
-          </button>
-          <button id="submitExpenseBtn" class="btn btn-primary" type="submit">
-            + خرچ محفوظ کریں
-          </button>
+        <div class="form-actions">
+          <button id="cancelEditBtn" class="btn btn-light hidden" type="button">منسوخ کریں</button>
+          <button id="submitExpenseBtn" class="btn btn-blue" type="submit">خرچ محفوظ کریں</button>
         </div>
       </form>
     </section>
 
     <!-- فلٹر اور سرچ -->
-    <section class="card filter-card">
-      <div class="filter-controls">
-        <div class="field">
+    <section class="panel">
+      <div class="grid-2">
+        <div class="input-group">
           <label for="categoryFilter">کیٹیگری فلٹر</label>
           <select id="categoryFilter">
             <option value="ALL">تمام کیٹیگریز</option>
-            <option value="خوراک">خوراک و ناشتہ</option>
-            <option value="سفر">سفر و کرایہ</option>
-            <option value="بلز">بلز و ریچارج</option>
-            <option value="شاپنگ">خریداری</option>
-            <option value="کاروبار">کام / کاروبار</option>
+            <option value="خوراک">خوراک</option>
+            <option value="سفر">سفر</option>
+            <option value="بلز">بلز</option>
+            <option value="شاپنگ">شاپنگ</option>
+            <option value="کاروبار">کاروبار</option>
             <option value="دیگر">دیگر</option>
           </select>
         </div>
-        <div class="field">
+        <div class="input-group">
           <label for="searchInput">تلاش کریں</label>
-          <input
-            id="searchInput"
-            type="search"
-            placeholder="تفصیل یا کیٹیگری لکھیں..."
-          />
+          <input id="searchInput" type="search" placeholder="کوئی لفظ لکھیں..." />
         </div>
       </div>
     </section>
 
     <!-- اخراجات کی فہرست -->
-    <section class="card list-card">
-      <div class="card-head list-head">
-        <h2>اخراجات کی فہرست</h2>
-        <span id="itemCountBadge" class="badge">0 اندراجات</span>
+    <section class="panel">
+      <div class="panel-head">
+        <h2 class="panel-title">اخراجات کی فہرست</h2>
+        <span id="itemCountBadge" class="pill">0 اندراجات</span>
       </div>
-      <ul id="expenseList" class="expense-list"></ul>
-      <div id="emptyState" class="empty-state hidden">
-        <p>ابھی کوئی خرچ درج نہیں کیا گیا۔ اوپر فارم سے پہلا خرچ شامل کریں۔</p>
-      </div>
+      <ul id="expenseList" class="list"></ul>
+      <p id="emptyState" class="empty hidden">ابھی کوئی خرچ موجود نہیں ہے۔</p>
     </section>
 
-    <!-- کیٹیگری وائز مختصر رپورٹ -->
-    <section class="card breakdown-card">
-      <div class="card-head">
-        <h2>کیٹیگری کے حساب سے خلاصہ</h2>
-      </div>
-      <div id="categoryBreakdown" class="breakdown-list"></div>
+    <!-- کیٹیگری خلاصہ -->
+    <section class="panel">
+      <h2 class="panel-title">کیٹیگری کے حساب سے خرچ</h2>
+      <div id="categoryBreakdown" class="breakdown"></div>
     </section>
 
-    <!-- کم سے کم اور صاف فوٹر -->
-    <footer class="app-footer">
-      <span>ڈیزائن و ڈیولپمنٹ: ایاز خالد</span>
+    <footer class="footer">
+      <span>ایاز خالد</span>
     </footer>
   </div>
 
-  <!-- بجٹ سیٹ کرنے کا ماڈل -->
-  <div id="budgetModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="budgetModalTitle">
-    <div class="modal-box">
-      <h3 id="budgetModalTitle">ماہانہ بجٹ مقرر کریں</h3>
-      <p class="modal-desc">اپنا کل ماہانہ یا ہفتہ وار بجٹ درج کریں تاکہ خرچ کا موازنہ ہو سکے۔</p>
-      <div class="field">
-        <label for="budgetInput">بجٹ کی رقم (Rs.)</label>
-        <input id="budgetInput" type="number" min="0" step="any" dir="ltr" placeholder="مثلاً 25000" />
+  <!-- بجٹ ماڈل -->
+  <div id="budgetModal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <h3>بجٹ مقرر کریں</h3>
+      <div class="input-group">
+        <label for="budgetInput">کل بجٹ (Rs.)</label>
+        <input id="budgetInput" type="number" min="0" step="any" dir="ltr" placeholder="25000" />
       </div>
-      <div class="modal-actions">
-        <button id="closeBudgetBtn" class="btn btn-secondary" type="button">بند کریں</button>
-        <button id="saveBudgetBtn" class="btn btn-primary" type="button">بجٹ سیو کریں</button>
+      <div class="modal-btns">
+        <button id="closeBudgetBtn" class="btn btn-light" type="button">بند کریں</button>
+        <button id="saveBudgetBtn" class="btn btn-blue" type="button">محفوظ کریں</button>
       </div>
     </div>
   </div>
 
-  <!-- ٹوسٹ نوٹیفکیشن -->
-  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+  <div id="toast" class="toast hidden"></div>
 
   <script src="js/app.js"></script>
 </body>
