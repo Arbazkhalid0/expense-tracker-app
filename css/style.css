@@ -33,16 +33,18 @@ body {
   z-index: 20;
   background-color: #ffffff;
   border-bottom: 1px solid #f1f5f9;
-  padding: 12px 16px;
+  padding: 12px 14px;
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 8px;
 }
 
 .topbar-right {
   display: flex;
   align-items: center;
   gap: 10px;
+  min-width: 0;
 }
 
 .logo-box {
@@ -55,31 +57,64 @@ body {
   font-size: 0.9rem;
   display: grid;
   place-items: center;
+  flex-shrink: 0;
 }
 
 .topbar-title {
   margin: 0;
-  font-size: 1.05rem;
+  font-size: 1.02rem;
   font-weight: 700;
   color: #111827;
 }
 
 .topbar-date {
   display: block;
-  font-size: 0.72rem;
+  font-size: 0.7rem;
   color: #6b7280;
 }
 
-.chip-btn {
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-shrink: 0;
+}
+
+.icon-chip-btn {
   background-color: #eff6ff;
   color: #1d4ed8;
   border: 1px solid #dbeafe;
   border-radius: 999px;
-  padding: 6px 12px;
+  padding: 6px 11px;
   font-family: "Plus Jakarta Sans", sans-serif;
   font-size: 0.74rem;
-  font-weight: 600;
+  font-weight: 700;
   cursor: pointer;
+}
+
+.dots-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background-color: #f8fafc;
+  border: 1px solid #e2e8f0;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.dots-grid-icon {
+  display: grid;
+  grid-template-columns: repeat(3, 4px);
+  gap: 3px;
+}
+
+.dots-grid-icon i {
+  display: block;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background-color: #111827;
 }
 
 /* Screens */
@@ -199,14 +234,14 @@ body {
   font-size: 0.85rem;
 }
 
+.stat-icon.up {
+  background-color: rgba(34, 197, 94, 0.22);
+  color: #86efac;
+}
+
 .stat-icon.down {
   background-color: rgba(248, 113, 113, 0.2);
   color: #fca5a5;
-}
-
-.stat-icon.today {
-  background-color: rgba(56, 189, 248, 0.2);
-  color: #7dd3fc;
 }
 
 .stat-pill small {
@@ -236,11 +271,6 @@ body {
   color: #111827;
 }
 
-.hint-text {
-  font-size: 0.72rem;
-  color: #6b7280;
-}
-
 .link-btn {
   background: none;
   border: none;
@@ -255,7 +285,7 @@ body {
 /* Quick Categories */
 .quick-cats {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   gap: 8px;
 }
 
@@ -263,13 +293,13 @@ body {
   background-color: #f8fafc;
   border: 1px solid #e2e8f0;
   border-radius: 14px;
-  padding: 10px 4px;
+  padding: 9px 4px;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 4px;
   font-family: "Plus Jakarta Sans", sans-serif;
-  font-size: 0.72rem;
+  font-size: 0.7rem;
   font-weight: 500;
   color: #1f2937;
   cursor: pointer;
@@ -281,11 +311,11 @@ body {
 }
 
 .q-icon {
-  font-size: 1.15rem;
+  font-size: 1.1rem;
   line-height: 1.2;
 }
 
-/* Expense List */
+/* Records List */
 .tx-list {
   list-style: none;
   margin: 0;
@@ -356,6 +386,10 @@ body {
   font-size: 0.9rem;
   font-weight: 700;
   color: #dc2626;
+}
+
+.tx-amount.income {
+  color: #16a34a;
 }
 
 .tx-actions {
@@ -555,7 +589,7 @@ body {
   border-radius: 10px;
   padding: 9px 12px;
   font-family: "Plus Jakarta Sans", sans-serif;
-  font-size: 0.92rem;
+  font-size: 0.88rem;
 }
 
 .settings-actions {
@@ -578,7 +612,7 @@ body {
 
 .full-btn {
   width: 100%;
-  margin-top: 6px;
+  margin-top: 8px;
 }
 
 .secondary-btn {
@@ -715,6 +749,11 @@ body {
   font-size: 1rem;
 }
 
+.modal-sub-label {
+  font-size: 0.72rem;
+  color: #6b7280;
+}
+
 .close-x {
   background: #f3f4f6;
   border: none;
@@ -723,6 +762,36 @@ body {
   border-radius: 50%;
   font-size: 0.9rem;
   cursor: pointer;
+}
+
+.type-toggle-row {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+
+.type-pill {
+  background-color: #f1f5f9;
+  color: #374151;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 7px 10px;
+  font-family: "Plus Jakarta Sans", sans-serif;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.type-pill.active-expense {
+  background-color: #fef2f2;
+  color: #dc2626;
+  border-color: #fca5a5;
+}
+
+.type-pill.active-income {
+  background-color: #f0fdf4;
+  color: #16a34a;
+  border-color: #86efac;
 }
 
 .sheet-form {
@@ -764,6 +833,127 @@ body {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
   gap: 10px;
+}
+
+/* Modals (Calculator & 10 Dots) */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background-color: rgba(15, 23, 42, 0.48);
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+}
+
+.modal-box {
+  width: 100%;
+  max-width: 390px;
+  background-color: #ffffff;
+  border-radius: 18px;
+  padding: 16px;
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.18);
+  max-height: 86vh;
+  overflow-y: auto;
+}
+
+.calc-screen {
+  background-color: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 12px;
+  text-align: right;
+  font-size: 1.45rem;
+  font-weight: 800;
+  color: #111827;
+  margin-bottom: 10px;
+  overflow-x: auto;
+}
+
+.calc-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+
+.calc-key {
+  background-color: #f1f5f9;
+  color: #111827;
+  border: none;
+  border-radius: 10px;
+  padding: 11px 6px;
+  font-family: "Plus Jakarta Sans", sans-serif;
+  font-size: 0.95rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.calc-key.fn {
+  background-color: #e2e8f0;
+  color: #0f172a;
+}
+
+.calc-key.op {
+  background-color: #eff6ff;
+  color: #1d4ed8;
+}
+
+.calc-key.eq {
+  background-color: #2563eb;
+  color: #ffffff;
+}
+
+.calc-key.zero {
+  grid-column: span 2;
+}
+
+.dots-feature-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.dot-action-item {
+  width: 100%;
+  background-color: #f8fafc;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  padding: 9px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  text-align: left;
+  font-family: "Plus Jakarta Sans", sans-serif;
+  cursor: pointer;
+}
+
+.dot-action-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #111827;
+}
+
+.dot-num {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background-color: #eff6ff;
+  color: #1d4ed8;
+  font-size: 0.7rem;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.dot-arrow {
+  font-size: 0.8rem;
+  color: #6b7280;
 }
 
 .toast {
