@@ -504,3 +504,18 @@
   document.getElementById("todayDateLabel").textContent = AppUI.getTodayISO();
   refreshApp();
 })();
+  const trendBackdrop = document.getElementById("trendChartModalBackdrop");
+
+  document.getElementById("openTrendChartBtn")?.addEventListener("click", () => {
+    IncomeExpenseTrendChart.openModal(state.expenses);
+  });
+
+  document.getElementById("closeTrendChartBtn")?.addEventListener("click", () => {
+    IncomeExpenseTrendChart.closeModal();
+  });
+
+  trendBackdrop?.addEventListener("click", (e) => {
+    if (e.target === trendBackdrop) {
+      IncomeExpenseTrendChart.closeModal();
+    }
+  });
