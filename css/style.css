@@ -11,11 +11,10 @@ body {
   margin: 0;
   background-color: #f3f4f6;
   color: #111827;
-  font-family: "Noto Nastaliq Urdu", "Plus Jakarta Sans", sans-serif;
-  line-height: 1.9;
+  font-family: "Plus Jakarta Sans", sans-serif;
+  line-height: 1.5;
 }
 
-/* موبائل ایپ فریم */
 .mobile-app {
   max-width: 480px;
   min-height: 100vh;
@@ -27,7 +26,7 @@ body {
   box-shadow: 0 0 30px rgba(0, 0, 0, 0.06);
 }
 
-/* ٹاپ بار */
+/* Top App Bar */
 .app-topbar {
   position: sticky;
   top: 0;
@@ -52,7 +51,6 @@ body {
   border-radius: 10px;
   background-color: #111827;
   color: #ffffff;
-  font-family: "Plus Jakarta Sans", sans-serif;
   font-weight: 800;
   font-size: 0.9rem;
   display: grid;
@@ -64,14 +62,12 @@ body {
   font-size: 1.05rem;
   font-weight: 700;
   color: #111827;
-  line-height: 1.5;
 }
 
 .topbar-date {
   display: block;
   font-size: 0.72rem;
   color: #6b7280;
-  line-height: 1.4;
 }
 
 .chip-btn {
@@ -79,14 +75,14 @@ body {
   color: #1d4ed8;
   border: 1px solid #dbeafe;
   border-radius: 999px;
-  padding: 4px 12px;
-  font-family: "Noto Nastaliq Urdu", sans-serif;
+  padding: 6px 12px;
+  font-family: "Plus Jakarta Sans", sans-serif;
   font-size: 0.74rem;
   font-weight: 600;
   cursor: pointer;
 }
 
-/* اسکرینز */
+/* Screens */
 .screens-wrapper {
   flex: 1;
   padding: 14px 16px 96px;
@@ -102,7 +98,7 @@ body {
   display: flex;
 }
 
-/* ہوم ہیرو کارڈ */
+/* Hero Balance Card */
 .hero-card {
   background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
   color: #ffffff;
@@ -126,18 +122,16 @@ body {
 .hero-badge {
   background-color: rgba(255, 255, 255, 0.12);
   color: #f8fafc;
-  padding: 2px 10px;
+  padding: 3px 10px;
   border-radius: 999px;
-  font-family: "Plus Jakarta Sans", sans-serif;
   font-size: 0.72rem;
   font-weight: 600;
 }
 
 .hero-amount {
-  font-family: "Plus Jakarta Sans", sans-serif;
   font-size: 1.85rem;
   font-weight: 800;
-  margin: 4px 0 12px;
+  margin: 6px 0 12px;
   letter-spacing: -0.5px;
 }
 
@@ -154,7 +148,7 @@ body {
   justify-content: space-between;
   font-size: 0.73rem;
   color: #cbd5e1;
-  margin-bottom: 5px;
+  margin-bottom: 6px;
 }
 
 .hero-track {
@@ -201,7 +195,6 @@ body {
   border-radius: 8px;
   display: grid;
   place-items: center;
-  font-family: "Plus Jakarta Sans", sans-serif;
   font-weight: 700;
   font-size: 0.85rem;
 }
@@ -220,18 +213,15 @@ body {
   display: block;
   font-size: 0.7rem;
   color: #cbd5e1;
-  line-height: 1.4;
 }
 
 .stat-pill strong {
   display: block;
-  font-family: "Plus Jakarta Sans", sans-serif;
   font-size: 0.86rem;
   font-weight: 700;
-  line-height: 1.3;
 }
 
-/* سیکشن ہیڈر */
+/* Section Headers */
 .section-header {
   display: flex;
   justify-content: space-between;
@@ -255,14 +245,14 @@ body {
   background: none;
   border: none;
   color: #2563eb;
-  font-family: "Noto Nastaliq Urdu", sans-serif;
+  font-family: "Plus Jakarta Sans", sans-serif;
   font-size: 0.78rem;
   font-weight: 600;
   cursor: pointer;
   padding: 0;
 }
 
-/* فوری کیٹیگری بٹنز */
+/* Quick Categories */
 .quick-cats {
   display: grid;
   grid-template-columns: repeat(5, 1fr);
@@ -278,8 +268,9 @@ body {
   flex-direction: column;
   align-items: center;
   gap: 4px;
-  font-family: "Noto Nastaliq Urdu", sans-serif;
+  font-family: "Plus Jakarta Sans", sans-serif;
   font-size: 0.72rem;
+  font-weight: 500;
   color: #1f2937;
   cursor: pointer;
 }
@@ -294,7 +285,7 @@ body {
   line-height: 1.2;
 }
 
-/* اخراجات کی فہرست */
+/* Expense List */
 .tx-list {
   list-style: none;
   margin: 0;
@@ -342,7 +333,6 @@ body {
   font-size: 0.88rem;
   font-weight: 700;
   color: #111827;
-  line-height: 1.5;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -352,7 +342,6 @@ body {
   display: block;
   font-size: 0.72rem;
   color: #6b7280;
-  line-height: 1.4;
 }
 
 .tx-right {
@@ -364,11 +353,9 @@ body {
 }
 
 .tx-amount {
-  font-family: "Plus Jakarta Sans", sans-serif;
   font-size: 0.9rem;
   font-weight: 700;
   color: #dc2626;
-  line-height: 1.3;
 }
 
 .tx-actions {
@@ -380,9 +367,10 @@ body {
   background-color: #f8fafc;
   border: 1px solid #e2e8f0;
   border-radius: 6px;
-  padding: 1px 7px;
-  font-family: "Noto Nastaliq Urdu", sans-serif;
+  padding: 2px 8px;
+  font-family: "Plus Jakarta Sans", sans-serif;
   font-size: 0.68rem;
+  font-weight: 600;
   color: #475569;
   cursor: pointer;
 }
@@ -411,14 +399,14 @@ body {
   font-size: 0.75rem;
 }
 
-/* ہسٹری فلٹرز */
+/* History Filters */
 .search-bar-wrap input {
   width: 100%;
   background-color: #f8fafc;
   border: 1px solid #e2e8f0;
   border-radius: 12px;
   padding: 10px 14px;
-  font-family: "Noto Nastaliq Urdu", "Plus Jakarta Sans", sans-serif;
+  font-family: "Plus Jakarta Sans", sans-serif;
   font-size: 0.86rem;
 }
 
@@ -433,8 +421,8 @@ body {
   color: #475569;
   border: none;
   border-radius: 999px;
-  padding: 5px 14px;
-  font-family: "Noto Nastaliq Urdu", sans-serif;
+  padding: 6px 14px;
+  font-family: "Plus Jakarta Sans", sans-serif;
   font-size: 0.76rem;
   font-weight: 600;
   cursor: pointer;
@@ -459,7 +447,7 @@ body {
   border: 1px solid #d1d5db;
   border-radius: 10px;
   padding: 8px 10px;
-  font-family: "Noto Nastaliq Urdu", sans-serif;
+  font-family: "Plus Jakarta Sans", sans-serif;
   font-size: 0.82rem;
 }
 
@@ -468,13 +456,12 @@ body {
   color: #dc2626;
   border: 1px solid #fecaca;
   border-radius: 10px;
-  padding: 7px 12px;
-  font-family: "Plus Jakarta Sans", sans-serif;
+  padding: 8px 12px;
   font-size: 0.82rem;
   font-weight: 700;
 }
 
-/* اینالیٹکس */
+/* Analytics */
 .analytics-cards {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
@@ -496,10 +483,9 @@ body {
 }
 
 .mini-card strong {
-  font-family: "Plus Jakarta Sans", sans-serif;
   font-size: 1.05rem;
   color: #111827;
-  margin: 2px 0;
+  margin: 3px 0;
 }
 
 .mini-card small {
@@ -546,7 +532,7 @@ body {
   border-radius: 999px;
 }
 
-/* سیٹنگز */
+/* Settings */
 .card-heading {
   margin: 0 0 4px;
   font-size: 0.96rem;
@@ -556,7 +542,6 @@ body {
   margin: 0 0 12px;
   font-size: 0.78rem;
   color: #6b7280;
-  line-height: 1.6;
 }
 
 .budget-inline-form {
@@ -585,7 +570,7 @@ body {
   border: none;
   border-radius: 10px;
   padding: 10px 16px;
-  font-family: "Noto Nastaliq Urdu", sans-serif;
+  font-family: "Plus Jakarta Sans", sans-serif;
   font-size: 0.84rem;
   font-weight: 600;
   cursor: pointer;
@@ -601,8 +586,8 @@ body {
   color: #1f2937;
   border: 1px solid #d1d5db;
   border-radius: 10px;
-  padding: 9px 14px;
-  font-family: "Noto Nastaliq Urdu", sans-serif;
+  padding: 10px 14px;
+  font-family: "Plus Jakarta Sans", sans-serif;
   font-size: 0.82rem;
   font-weight: 600;
   text-align: center;
@@ -614,8 +599,8 @@ body {
   color: #dc2626;
   border: 1px solid #fecaca;
   border-radius: 10px;
-  padding: 9px 14px;
-  font-family: "Noto Nastaliq Urdu", sans-serif;
+  padding: 10px 14px;
+  font-family: "Plus Jakarta Sans", sans-serif;
   font-size: 0.82rem;
   font-weight: 600;
   cursor: pointer;
@@ -628,9 +613,10 @@ body {
   font-size: 0.76rem;
   display: flex;
   flex-direction: column;
+  gap: 2px;
 }
 
-/* باٹم نیویگیشن بار */
+/* Bottom Navigation */
 .bottom-nav {
   position: fixed;
   bottom: 0;
@@ -657,8 +643,9 @@ body {
   align-items: center;
   justify-content: center;
   gap: 2px;
-  font-family: "Noto Nastaliq Urdu", sans-serif;
+  font-family: "Plus Jakarta Sans", sans-serif;
   font-size: 0.72rem;
+  font-weight: 500;
   cursor: pointer;
 }
 
@@ -681,7 +668,6 @@ body {
   color: #ffffff;
   border: 4px solid #ffffff;
   box-shadow: 0 8px 18px rgba(37, 99, 235, 0.35);
-  font-family: "Plus Jakarta Sans", sans-serif;
   font-size: 1.65rem;
   font-weight: 600;
   display: grid;
@@ -689,7 +675,7 @@ body {
   cursor: pointer;
 }
 
-/* سلائیڈ اپ شیٹ (Bottom Sheet) */
+/* Bottom Sheet */
 .sheet-backdrop {
   position: fixed;
   inset: 0;
@@ -748,11 +734,12 @@ body {
 .field-box {
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 4px;
 }
 
 .field-box label {
   font-size: 0.76rem;
+  font-weight: 600;
   color: #374151;
 }
 
@@ -763,12 +750,11 @@ body {
   border: 1px solid #d1d5db;
   border-radius: 10px;
   padding: 9px 12px;
-  font-family: "Noto Nastaliq Urdu", "Plus Jakarta Sans", sans-serif;
+  font-family: "Plus Jakarta Sans", sans-serif;
   font-size: 0.88rem;
 }
 
 .big-amount-input {
-  font-family: "Plus Jakarta Sans", sans-serif !important;
   font-size: 1.25rem !important;
   font-weight: 700;
   color: #111827;
@@ -788,7 +774,7 @@ body {
   background-color: #111827;
   color: #ffffff;
   border-radius: 999px;
-  padding: 7px 16px;
+  padding: 8px 16px;
   font-size: 0.78rem;
   z-index: 70;
 }
