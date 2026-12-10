@@ -5,10 +5,13 @@ const AppUI = (() => {
     Bills: "⚡",
     Shopping: "🛍️",
     Business: "💼",
+    Income: "💰",
     Other: "📦"
   };
 
-  const CATEGORIES = ["Food", "Travel", "Bills", "Shopping", "Business", "Other"];
+  function getIcon(category) {
+    return CAT_ICONS[category] || "🏷️";
+  }
 
   function formatRs(val) {
     const num = Number(val) || 0;
@@ -21,7 +24,58 @@ const AppUI = (() => {
     return new Date(now - offset).toISOString().split("T")[0];
   }
 
-  function createExpenseRow(item, onEdit, onDelete) {
+  function populateCategorySelects(categories, historyFilterSelect, formCategorySelect) {
+    const currentFilter = historyFilterSelect.value || "ALL";
+    const currentFormVal = formCategorySelect.value;
+
+    historyFilterSelect.innerHTML = `<option value="ALL">All Categories</option>`;
+    formCategorySelect.innerHTML = "";
+
+    categories.forEach((cat) => {
+      const optFilter = document.createElement("option");
+      optFilter.value = cat;
+      optFilter.textContent = cat;
+      historyFilterSelect.appendChild(optFilter);
+
+      const optForm = document.createElement("option");
+      optForm.value = cat;
+      optForm.textContent = cat;
+      formCategorySelect.appendChild(optForm);
+    });
+
+    historyFilterSelect.value = categories.includes(currentFilter) || currentFilter === "ALL"
+      ? currentFilter
+      : "ALL";
+
+    if (categories.includes(currentFormVal)) {
+      formCategorySelect.value = currentFormVal;
+    }
+  }
+
+  function renderQuickCategories(container, categories, onQuickSelect) {
+    container.innerHTML = "";
+    const visibleCats = categories.filter((c) => c !== "Income").slice(0, 8);
+
+    visibleCats.forEach((cat) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "quick-cat-btn";
+
+      const icon = document.createElement("span");
+      icon.className = "q-icon";
+      icon.textContent = getIcon(cat);
+
+      const label = document.createElement("span");
+      label.textContent = cat;
+
+      btn.append(icon, label);
+      btn.addEventListener("click", () => onQuickSelect(cat));
+      container.appendChild(btn);
+    });
+  }
+
+  function createRecordRow(item, onEdit, onDelete) {
+    const isIncome = item.type === "income";
     const li = document.createElement("li");
     li.className = "tx-item";
 
@@ -30,7 +84,7 @@ const AppUI = (() => {
 
     const icon = document.createElement("div");
     icon.className = "tx-badge-icon";
-    icon.textContent = CAT_ICONS[item.category] || "📦";
+    icon.textContent = isIncome ? "💰" : getIcon(item.category);
 
     const info = document.createElement("div");
     info.className = "tx-info";
@@ -52,8 +106,8 @@ const AppUI = (() => {
     right.className = "tx-right";
 
     const amount = document.createElement("span");
-    amount.className = "tx-amount";
-    amount.textContent = `- ${formatRs(item.amount)}`;
+    amount.className = isIncome ? "tx-amount income" : "tx-amount";
+    amount.textContent = isIncome ? `+ ${formatRs(item.amount)}` : `- ${formatRs(item.amount)}`;
 
     const actions = document.createElement("div");
     actions.className = "tx-actions";
@@ -76,22 +130,22 @@ const AppUI = (() => {
     return li;
   }
 
-  function renderHome(expenses, budget, onEdit, onDelete) {
-    const todayStr = getTodayISO();
-    const totalExpense = expenses.reduce((s, x) => s + Number(x.amount || 0), 0);
-    const todayExpense = expenses
-      .filter((x) => x.date === todayStr)
-      .reduce((s, x) => s + Number(x.amount || 0), 0);
+  function renderHome(records, budget, onEdit, onDelete) {
+    const expenses = records.filter((x) => x.type !== "income");
+    const incomes = records.filter((x) => x.type === "income");
 
-    const balance = budget - totalExpense;
+    const totalExpense = expenses.reduce((s, x) => s + Number(x.amount || 0), 0);
+    const totalIncome = incomes.reduce((s, x) => s + Number(x.amount || 0), 0);
+
+    const netBalance = totalIncome - totalExpense;
 
     const heroBalance = document.getElementById("heroBalance");
-    heroBalance.textContent = formatRs(balance);
-    heroBalance.classList.toggle("negative", balance < 0);
+    heroBalance.textContent = formatRs(netBalance);
+    heroBalance.classList.toggle("negative", netBalance < 0);
 
     document.getElementById("budgetBadge").textContent = `Budget: ${formatRs(budget)}`;
+    document.getElementById("homeTotalIncome").textContent = formatRs(totalIncome);
     document.getElementById("homeTotalExpense").textContent = formatRs(totalExpense);
-    document.getElementById("homeTodayExpense").textContent = formatRs(todayExpense);
 
     const pct = budget > 0 ? Math.round((totalExpense / budget) * 100) : 0;
     const fill = document.getElementById("heroProgressBar");
@@ -100,7 +154,7 @@ const AppUI = (() => {
 
     const alertText = document.getElementById("budgetAlertText");
     if (budget <= 0) {
-      alertText.textContent = "Set a monthly budget from top";
+      alertText.textContent = "Set a monthly budget in Settings";
     } else if (pct >= 100) {
       fill.classList.add("over");
       alertText.textContent = "Alert! Monthly budget reached";
@@ -116,13 +170,13 @@ const AppUI = (() => {
     const homeEmpty = document.getElementById("homeEmptyState");
     recentList.innerHTML = "";
 
-    const recentItems = expenses.slice(0, 5);
+    const recentItems = records.slice(0, 5);
     if (recentItems.length === 0) {
       homeEmpty.classList.remove("hidden");
     } else {
       homeEmpty.classList.add("hidden");
       recentItems.forEach((item) => {
-        recentList.appendChild(createExpenseRow(item, onEdit, onDelete));
+        recentList.appendChild(createRecordRow(item, onEdit, onDelete));
       });
     }
   }
@@ -132,8 +186,10 @@ const AppUI = (() => {
     const empty = document.getElementById("historyEmptyState");
     const totalChip = document.getElementById("filteredTotalBadge");
 
-    const sum = filteredItems.reduce((s, x) => s + Number(x.amount || 0), 0);
-    totalChip.textContent = formatRs(sum);
+    const expSum = filteredItems
+      .filter((x) => x.type !== "income")
+      .reduce((s, x) => s + Number(x.amount || 0), 0);
+    totalChip.textContent = formatRs(expSum);
 
     list.innerHTML = "";
     if (filteredItems.length === 0) {
@@ -143,13 +199,13 @@ const AppUI = (() => {
 
     empty.classList.add("hidden");
     filteredItems.forEach((item) => {
-      list.appendChild(createExpenseRow(item, onEdit, onDelete));
+      list.appendChild(createRecordRow(item, onEdit, onDelete));
     });
   }
 
-  function renderAnalytics(expenses) {
-    const totalEntries = expenses.length;
-    document.getElementById("totalEntriesVal").textContent = String(totalEntries);
+  function renderAnalytics(records, categories) {
+    const expenses = records.filter((x) => x.type !== "income");
+    document.getElementById("totalEntriesVal").textContent = String(records.length);
 
     let maxItem = null;
     expenses.forEach((item) => {
@@ -169,7 +225,8 @@ const AppUI = (() => {
     const wrap = document.getElementById("analyticsBreakdown");
     wrap.innerHTML = "";
 
-    CATEGORIES.forEach((cat) => {
+    const breakdownCats = categories.filter((c) => c !== "Income");
+    breakdownCats.forEach((cat) => {
       const catSum = expenses
         .filter((x) => x.category === cat)
         .reduce((s, x) => s + Number(x.amount || 0), 0);
@@ -182,7 +239,7 @@ const AppUI = (() => {
       top.className = "bd-top";
 
       const label = document.createElement("span");
-      label.textContent = `${CAT_ICONS[cat]} ${cat}`;
+      label.textContent = `${getIcon(cat)} ${cat}`;
 
       const val = document.createElement("span");
       val.textContent = `${formatRs(catSum)} (${pct}%)`;
@@ -203,7 +260,10 @@ const AppUI = (() => {
   }
 
   return {
+    formatRs,
     getTodayISO,
+    populateCategorySelects,
+    renderQuickCategories,
     renderHome,
     renderHistory,
     renderAnalytics
