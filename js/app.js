@@ -162,6 +162,8 @@
     AppUI.renderHome(state.expenses, state.budget, handleEdit, handleDelete);
     AppUI.renderHistory(getFilteredRecords(), handleEdit, handleDelete);
     AppUI.renderAnalytics(state.expenses, state.categories);
+        CategoryRings.render(document.getElementById("categoryRingsMount"), state.expenses, state.categories);
+    
   }
 
   /* Calculator Logic */
