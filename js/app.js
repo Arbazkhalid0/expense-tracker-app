@@ -1,9 +1,9 @@
 (() => {
   const SCREEN_TITLES = {
-    home: "میرا کھاتہ",
-    history: "مکمل کھاتہ",
-    analytics: "اخراجات کی رپورٹ",
-    settings: "سیٹنگز اور بیک اپ"
+    home: "My Khata",
+    history: "History",
+    analytics: "Report",
+    settings: "Settings"
   };
 
   let state = {
@@ -38,7 +38,7 @@
 
   function switchScreen(screenName) {
     state.activeScreen = screenName;
-    document.getElementById("screenTitle").textContent = SCREEN_TITLES[screenName] || "میرا کھاتہ";
+    document.getElementById("screenTitle").textContent = SCREEN_TITLES[screenName] || "My Khata";
 
     document.querySelectorAll(".screen").forEach((sec) => {
       sec.classList.toggle("active", sec.id === `screen-${screenName}`);
@@ -56,7 +56,7 @@
   function openEntrySheet(presetCategory = null, editItem = null) {
     if (editItem) {
       state.editingId = editItem.id;
-      sheetTitle.textContent = "خرچ میں ترمیم کریں";
+      sheetTitle.textContent = "Edit Expense";
       amountInput.value = editItem.amount;
       titleInput.value = editItem.title;
       categoryInput.value = editItem.category;
@@ -64,7 +64,7 @@
       noteInput.value = editItem.note || "";
     } else {
       state.editingId = null;
-      sheetTitle.textContent = "نیا خرچ درج کریں";
+      sheetTitle.textContent = "Add Expense";
       expenseForm.reset();
       dateInput.value = AppUI.getTodayISO();
       if (presetCategory) {
@@ -124,7 +124,7 @@
     state.expenses = state.expenses.filter((x) => x.id !== id);
     AppStorage.saveData(state.expenses, state.budget);
     refreshApp();
-    showToast("خرچ حذف کر دیا گیا");
+    showToast("Expense deleted");
   }
 
   function refreshApp() {
@@ -133,7 +133,6 @@
     AppUI.renderAnalytics(state.expenses);
   }
 
-  // نیویگیشن بٹنز
   document.querySelectorAll(".nav-item").forEach((btn) => {
     btn.addEventListener("click", () => switchScreen(btn.dataset.screen));
   });
@@ -141,7 +140,6 @@
   document.getElementById("seeAllBtn").addEventListener("click", () => switchScreen("history"));
   document.getElementById("quickBudgetBtn").addEventListener("click", () => switchScreen("settings"));
 
-  // پلس بٹن اور فوری کیٹیگریز
   document.getElementById("fabAddBtn").addEventListener("click", () => openEntrySheet());
   document.querySelectorAll(".quick-cat-btn").forEach((btn) => {
     btn.addEventListener("click", () => openEntrySheet(btn.dataset.quickCat));
@@ -152,7 +150,6 @@
     if (e.target === sheetBackdrop) closeEntrySheet();
   });
 
-  // خرچ محفوظ کرنا
   expenseForm.addEventListener("submit", (e) => {
     e.preventDefault();
     const amount = Number(amountInput.value);
@@ -162,7 +159,7 @@
     const note = noteInput.value.trim();
 
     if (!title || !Number.isFinite(amount) || amount <= 0) {
-      showToast("درست رقم اور تفصیل لکھیں");
+      showToast("Enter a valid title and amount");
       return;
     }
 
@@ -170,7 +167,7 @@
       state.expenses = state.expenses.map((item) =>
         item.id === state.editingId ? { ...item, amount, title, category, date, note } : item
       );
-      showToast("تبدیلی محفوظ ہو گئی");
+      showToast("Expense updated");
     } else {
       state.expenses.unshift({
         id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
@@ -180,7 +177,7 @@
         date,
         note
       });
-      showToast("نیا خرچ درج ہو گیا");
+      showToast("Expense saved");
     }
 
     AppStorage.saveData(state.expenses, state.budget);
@@ -188,7 +185,6 @@
     refreshApp();
   });
 
-  // ہسٹری فلٹرز
   document.getElementById("historySearchInput").addEventListener("input", (e) => {
     state.searchQuery = e.target.value;
     AppUI.renderHistory(getFilteredExpenses(), handleEdit, handleDelete);
@@ -208,22 +204,21 @@
     });
   });
 
-  // سیٹنگز اور بیک اپ
   document.getElementById("settingsSaveBudgetBtn").addEventListener("click", () => {
     const val = Number(settingsBudgetInput.value);
     if (!Number.isFinite(val) || val < 0) {
-      showToast("درست بجٹ رقم درج کریں");
+      showToast("Enter a valid budget amount");
       return;
     }
     state.budget = val;
     AppStorage.saveData(state.expenses, state.budget);
     refreshApp();
-    showToast("ماہانہ بجٹ محفوظ ہو گیا");
+    showToast("Monthly budget saved");
   });
 
   document.getElementById("exportBackupBtn").addEventListener("click", () => {
     AppStorage.exportJSON(state.expenses, state.budget);
-    showToast("بیک اپ فائل ڈاؤن لوڈ ہو گئی");
+    showToast("Backup downloaded");
   });
 
   document.getElementById("importBackupInput").addEventListener("change", async (e) => {
@@ -235,23 +230,22 @@
       state.budget = restored.budget;
       AppStorage.saveData(state.expenses, state.budget);
       refreshApp();
-      showToast("بیک اپ کامیابی سے لوڈ ہو گیا");
+      showToast("Backup restored");
     } catch (err) {
-      showToast(err.message || "بیک اپ لوڈ نہیں ہو سکا");
+      showToast(err.message || "Could not restore backup");
     }
     e.target.value = "";
   });
 
   document.getElementById("clearAllDataBtn").addEventListener("click", () => {
-    if (!confirm("کیا آپ واقعی تمام ریکارڈ اور بجٹ حذف کرنا چاہتے ہیں؟")) return;
+    if (!confirm("Are you sure you want to delete all expenses and budget data?")) return;
     state.expenses = [];
     state.budget = 0;
     AppStorage.saveData(state.expenses, state.budget);
     refreshApp();
-    showToast("تمام ڈیٹا صاف کر دیا گیا");
+    showToast("All data cleared");
   });
 
-  // آغاز
   const saved = AppStorage.loadData();
   state.expenses = saved.expenses;
   state.budget = saved.budget;
