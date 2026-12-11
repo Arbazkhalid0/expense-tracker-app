@@ -55,8 +55,28 @@
 
     const amountMinor = AppUtils.toMinorUnits(data.amount);
 
-    if (!Number.isSafeInteger(amountMinor) || amountMinor <= 0) {
+    if (
+      !Number.isSafeInteger(amountMinor) ||
+      amountMinor <= 0 ||
+      amountMinor > AppConfig.TRANSACTION.MAX_AMOUNT * 100
+    ) {
       throw new Error("Invalid transaction amount.");
+    }
+
+    let category = null;
+    if (data.categoryId) {
+      category = AppRepositories.forKhata(
+        "categories",
+        context.khataId
+      ).findById(data.categoryId);
+
+      if (
+        !category ||
+        category.isActive !== true ||
+        category.type !== data.type
+      ) {
+        throw new Error("Select a valid category for this transaction type.");
+      }
     }
 
     const transaction = AppModels.createTransaction({
@@ -142,6 +162,19 @@
       throw new Error("Transaction not found.");
     }
 
+    if (
+      existing.type === "transfer" ||
+      existing.type === "loan" ||
+      existing.type === "repayment" ||
+      (existing.metadata && existing.metadata.source === "udhaar") ||
+      (existing.metadata && existing.metadata.source === "loan") ||
+      (existing.metadata && existing.metadata.source === "savings")
+    ) {
+      throw new Error(
+        "This is a linked financial record. Edit it from its original feature so balances remain correct."
+      );
+    }
+
     const allowedFields = [
       "categoryId",
       "accountId",
@@ -154,11 +187,17 @@
     if (changes.amount !== undefined) {
       const amount = Number(changes.amount);
 
-      if (!Number.isFinite(amount) || amount <= 0) {
+      const amountMinor = AppUtils.toMinorUnits(amount);
+      if (
+        !Number.isFinite(amount) ||
+        amount <= 0 ||
+        !Number.isSafeInteger(amountMinor) ||
+        amountMinor > AppConfig.TRANSACTION.MAX_AMOUNT * 100
+      ) {
         throw new Error("Invalid transaction amount.");
       }
 
-      changes.amountMinor = AppUtils.toMinorUnits(amount);
+      changes.amountMinor = amountMinor;
     }
 
     const safeChanges = {};
@@ -170,7 +209,15 @@
     });
 
     if (changes.amountMinor !== undefined) {
-      safeChanges.amountMinor = changes.amountMinor;
+      const amountMinor = Number(changes.amountMinor);
+      if (
+        !Number.isSafeInteger(amountMinor) ||
+        amountMinor <= 0 ||
+        amountMinor > AppConfig.TRANSACTION.MAX_AMOUNT * 100
+      ) {
+        throw new Error("Invalid transaction amount.");
+      }
+      safeChanges.amountMinor = amountMinor;
     }
 
     if (safeChanges.date !== undefined &&
@@ -186,6 +233,24 @@
 
       if (!account || !account.isActive) {
         throw new Error("Selected account is unavailable.");
+      }
+      if (account.currency !== existing.currency) {
+        throw new Error("Changing a transaction to a different currency is not supported.");
+      }
+    }
+
+    if (safeChanges.categoryId !== undefined && safeChanges.categoryId !== null) {
+      const category = AppRepositories.forKhata(
+        "categories",
+        context.khataId
+      ).findById(safeChanges.categoryId);
+
+      if (
+        !category ||
+        category.isActive !== true ||
+        category.type !== existing.type
+      ) {
+        throw new Error("Select a valid category for this transaction type.");
       }
     }
 
@@ -214,6 +279,21 @@
 
     if (!existing) {
       throw new Error("Transaction not found.");
+    }
+
+    if (
+      existing.type === "transfer" ||
+      existing.type === "loan" ||
+      existing.type === "repayment" ||
+      (existing.metadata && (
+        existing.metadata.source === "udhaar" ||
+        existing.metadata.source === "loan" ||
+        existing.metadata.source === "savings"
+      ))
+    ) {
+      throw new Error(
+        "This is a linked financial record. Remove or settle it from its original feature."
+      );
     }
 
     const deleted = repository.remove(transactionId);
