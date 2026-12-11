@@ -45,8 +45,11 @@
       }
     );
 
+    let memberSaved = false;
+
     try {
       AppRepositories.members.insert(member);
+      memberSaved = true;
 
       const updatedKhata = AppRepositories.khatas.update(
         savedKhata.id,
@@ -85,8 +88,10 @@
       return updatedKhata;
 
     } catch (error) {
+      if (memberSaved) {
+        AppRepositories.members.remove(member.id);
+      }
       AppRepositories.khatas.remove(savedKhata.id);
-
       throw error;
     }
   }
