@@ -1,6 +1,6 @@
-
 /* =========================================
    MY KHATA — CENTRAL STATE MANAGEMENT
+   Android Compatible Version
    ========================================= */
 
 (function () {
@@ -44,12 +44,20 @@
     }
   };
 
-  let state = structuredClone(initialState);
+  function cloneData(value) {
+    if (typeof structuredClone === "function") {
+      return structuredClone(value);
+    }
+
+    return JSON.parse(JSON.stringify(value));
+  }
+
+  let state = cloneData(initialState);
 
   const listeners = new Set();
 
   function getState() {
-    return structuredClone(state);
+    return cloneData(state);
   }
 
   function updateState(updater) {
@@ -63,7 +71,7 @@
       throw new Error("Invalid state update.");
     }
 
-    state = nextState;
+    state = cloneData(nextState);
 
     notifyListeners();
 
@@ -71,13 +79,20 @@
   }
 
   function setState(path, value) {
+    if (typeof path !== "string" || !path.trim()) {
+      throw new Error("Invalid state path.");
+    }
+
     const keys = path.split(".");
 
     updateState(function (current) {
       let target = current;
 
       for (let i = 0; i < keys.length - 1; i++) {
-        if (!target[keys[i]]) {
+        if (
+          !target[keys[i]] ||
+          typeof target[keys[i]] !== "object"
+        ) {
           target[keys[i]] = {};
         }
 
@@ -115,7 +130,7 @@
   }
 
   function resetState() {
-    state = structuredClone(initialState);
+    state = cloneData(initialState);
     notifyListeners();
   }
 
