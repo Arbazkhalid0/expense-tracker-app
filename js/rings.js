@@ -10,6 +10,12 @@ const CategoryRings = (() => {
     "#4b5563"  // Slate
   ];
 
+  function escapeHTML(value) {
+    return String(value ?? "").replace(/[&<>"']/g, (char) => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    })[char]);
+  }
+
   function formatMoney(num) {
     const val = Number(num) || 0;
     return `Rs. ${val.toLocaleString("en-PK", { maximumFractionDigits: 0 })}`;
@@ -41,7 +47,8 @@ const CategoryRings = (() => {
           color: PALETTE[idx % PALETTE.length]
         };
       })
-      .filter((item) => item.spent > 0 || activeCats.indexOf(item.cat) < 4);
+      .filter((item) => item.spent > 0)
+      .sort((a, b) => b.spent - a.spent);
 
     // SVG concentric rings inside a circular frame
     const size = 184;
@@ -90,7 +97,7 @@ const CategoryRings = (() => {
         <div class="ring-legend-item">
           <span class="ring-dot" style="background-color: ${item.color};"></span>
           <div class="ring-legend-text">
-            <strong>${item.cat}</strong>
+            <strong>${escapeHTML(item.cat)}</strong>
             <small>${item.pct}% • ${formatMoney(item.spent)}</small>
           </div>
         </div>
