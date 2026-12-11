@@ -104,7 +104,8 @@
     transaction.metadata = {
       source: "loan",
       movement: data.movement,
-      loanId: data.loanId
+      loanId: data.loanId,
+      accountEffect: data.accountEffect
     };
 
     return getTransactionRepository(
@@ -145,6 +146,7 @@
       createLedgerMovement(context, {
         type: "loan",
         movement: data.direction,
+        accountEffect: data.direction === "borrowed" ? "in" : "out",
         loanId: saved.id,
         relatedRecordId: saved.id,
         accountId: account.id,
@@ -187,6 +189,10 @@
         return loan.direction === direction;
       });
     }
+
+    loans = loans.filter(function (loan) {
+      return loan.status !== "archived";
+    });
 
     if (includeSettled !== true) {
       loans = loans.filter(function (loan) {
@@ -293,6 +299,7 @@
       ledgerEntry = createLedgerMovement(context, {
         type: "repayment",
         movement: movement,
+        accountEffect: loan.direction === "borrowed" ? "out" : "in",
         loanId: loanId,
         relatedRecordId: payment.id,
         accountId: account.id,
@@ -372,13 +379,16 @@
       throw new Error("Loan not found.");
     }
 
+    if (loan.status === "archived") {
+      throw new Error("Archived loans cannot be edited.");
+    }
+
     const safeChanges = {};
 
     if (changes.personName !== undefined) {
       if (!AppUtils.isNonEmptyString(changes.personName)) {
         throw new Error("Person name is required.");
       }
-
       safeChanges.personName = changes.personName.trim();
     }
 
@@ -389,13 +399,15 @@
       ) {
         throw new Error("Invalid due date.");
       }
-
       safeChanges.dueDate = changes.dueDate;
     }
 
     if (changes.description !== undefined) {
       safeChanges.description = String(changes.description);
     }
+
+    let updatedLedger = null;
+    let previousLedger = null;
 
     if (changes.amount !== undefined) {
       const amountMinor = validateAmount(
@@ -409,6 +421,28 @@
         );
       }
 
+      const ledgerRepository = getTransactionRepository(context.khataId);
+      const originalLedger = ledgerRepository.findAll({
+        relatedRecordId: loan.id
+      }).find(function (item) {
+        return item.type === "loan" &&
+          item.metadata &&
+          item.metadata.source === "loan";
+      });
+
+      if (!originalLedger) {
+        throw new Error("Original loan ledger entry was not found.");
+      }
+
+      previousLedger = originalLedger;
+      updatedLedger = ledgerRepository.update(originalLedger.id, {
+        amountMinor: amountMinor
+      });
+
+      if (!updatedLedger) {
+        throw new Error("Unable to update the loan ledger entry.");
+      }
+
       safeChanges.amountMinor = amountMinor;
       safeChanges.status =
         amountMinor === loan.settledAmountMinor
@@ -416,7 +450,21 @@
           : "active";
     }
 
-    const updated = repository.update(loanId, safeChanges);
+    let updated;
+    try {
+      updated = repository.update(loanId, safeChanges);
+      if (!updated) {
+        throw new Error("Unable to update loan.");
+      }
+    } catch (error) {
+      if (updatedLedger && previousLedger) {
+        getTransactionRepository(context.khataId).update(
+          previousLedger.id,
+          { amountMinor: previousLedger.amountMinor }
+        );
+      }
+      throw error;
+    }
 
     AppEvents.emit("loan:updated", {
       loanId: loanId,
@@ -433,6 +481,10 @@
 
     if (!loan) {
       throw new Error("Loan not found.");
+    }
+
+    if (loan.amountMinor > loan.settledAmountMinor) {
+      throw new Error("Settle the remaining loan balance before archiving.");
     }
 
     const updated = repository.update(loanId, {
