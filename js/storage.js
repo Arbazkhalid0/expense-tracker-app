@@ -1,9 +1,41 @@
 const AppStorage = (() => {
-  const KEYS = {
+  const LEGACY_KEYS = {
     EXPENSES: "ak_khata_expenses_en_v2",
     BUDGET: "ak_khata_budget_en_v2",
     CATEGORIES: "ak_khata_categories_en_v2"
   };
+
+  const DEFAULT_KEYS = {
+    EXPENSES: "mykhata_default_expenses_v3",
+    BUDGET: "mykhata_default_budget_v3",
+    CATEGORIES: "mykhata_default_categories_v3"
+  };
+
+  function getStorageKeys() {
+    const khataId = getActiveKhataId();
+    if (!khataId) return DEFAULT_KEYS;
+    const safeId = String(khataId).replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 100);
+    return {
+      EXPENSES: `mykhata_${safeId}_expenses_v3`,
+      BUDGET: `mykhata_${safeId}_budget_v3`,
+      CATEGORIES: `mykhata_${safeId}_categories_v3`
+    };
+  }
+
+  function migrateLegacyStorage(keys) {
+    const marker = "mykhata_legacy_global_storage_migrated_v3";
+    if (localStorage.getItem(marker)) return;
+    // Import old global data once into the currently active Khata only.
+    // It is deliberately never copied into every Khata, preventing cross-Khata leakage.
+    Object.keys(LEGACY_KEYS).forEach((name) => {
+      const target = keys[name];
+      if (localStorage.getItem(target) === null) {
+        const legacy = localStorage.getItem(LEGACY_KEYS[name]);
+        if (legacy !== null) localStorage.setItem(target, legacy);
+      }
+    });
+    localStorage.setItem(marker, "1");
+  }
 
   const DEFAULT_CATEGORIES = ["Food", "Travel", "Bills", "Shopping", "Business", "Income", "Other"];
 
@@ -60,24 +92,26 @@ const AppStorage = (() => {
 
   function syncToCoreDatabase(expenses, budget, categories) {
     const khataId = getActiveKhataId();
-    if (!khataId || !window.AppRepositories || !window.AppModels || !window.AppUtils) {
-      return;
-    }
+    if (!khataId || !window.AppRepositories || !window.AppModels || !window.AppUtils) return true;
 
     try {
       const txRepo = AppRepositories.forKhata("transactions", khataId);
       const existingTx = txRepo.findAll();
-      existingTx.forEach((rec) => {
-        if (!rec.deletedAt) {
-          txRepo.remove(rec.id);
-        }
-      });
-
+      const existingLegacy = new Map(existingTx
+        .filter((rec) => rec.metadata && rec.metadata.legacyId)
+        .map((rec) => [String(rec.metadata.legacyId), rec]));
+      const wantedIds = new Set(expenses.map((item) => String(item.id)));
       const user = AppKhataContext.getCurrentUser();
       const createdBy = user ? user.id : null;
 
+      // Only reconcile records created by this legacy expense interface.
+      // Loans, transfers and other transaction records remain untouched.
+      existingLegacy.forEach((rec, legacyId) => {
+        if (!wantedIds.has(legacyId)) txRepo.remove(rec.id);
+      });
+
       expenses.forEach((item) => {
-        const tx = AppModels.createTransaction({
+        const payload = AppModels.createTransaction({
           khataId,
           createdBy,
           type: item.type === "income" ? "income" : "expense",
@@ -87,21 +121,25 @@ const AppStorage = (() => {
           title: item.title,
           description: item.note || "",
           notes: item.note || "",
-          metadata: {
-            legacyId: item.id,
-            categoryName: item.category
-          }
+          metadata: { legacyId: String(item.id), categoryName: item.category, source: "legacy-expense-ui" }
         });
-        tx.id = item.id;
-        txRepo.insert(tx);
+        const existing = existingLegacy.get(String(item.id));
+        if (existing) {
+          txRepo.update(existing.id, Object.assign({}, payload, { id: existing.id, khataId }));
+        } else {
+          payload.id = String(item.id);
+          txRepo.insert(payload);
+        }
       });
 
       if (window.AppState && typeof AppState.set === "function") {
         AppState.set("finance.transactions", txRepo.findAll());
         AppState.set("finance.categories", normalizeCategories(categories));
       }
+      return true;
     } catch (err) {
       console.warn("Core DB sync warning:", err);
+      return false;
     }
   }
 
@@ -124,9 +162,11 @@ const AppStorage = (() => {
 
   function loadData() {
     try {
-      const rawExpenses = JSON.parse(localStorage.getItem(KEYS.EXPENSES) || "[]");
-      const rawBudget = Number(localStorage.getItem(KEYS.BUDGET) || 0);
-      const rawCats = JSON.parse(localStorage.getItem(KEYS.CATEGORIES) || "null");
+      const keys = getStorageKeys();
+      migrateLegacyStorage(keys);
+      const rawExpenses = JSON.parse(localStorage.getItem(keys.EXPENSES) || "[]");
+      const rawBudget = Number(localStorage.getItem(keys.BUDGET) || 0);
+      const rawCats = JSON.parse(localStorage.getItem(keys.CATEGORIES) || "null");
 
       let expenses = normalizeRecords(rawExpenses);
       const budget = Number.isFinite(rawBudget) && rawBudget >= 0 ? rawBudget : 0;
@@ -137,7 +177,7 @@ const AppStorage = (() => {
         const fromCore = loadFromCoreIfEmpty(khataId);
         if (fromCore && fromCore.length > 0) {
           expenses = fromCore;
-          localStorage.setItem(KEYS.EXPENSES, JSON.stringify(expenses));
+          localStorage.setItem(keys.EXPENSES, JSON.stringify(expenses));
         }
       } else if (expenses.length > 0 && khataId) {
         syncToCoreDatabase(expenses, budget, categories);
@@ -162,10 +202,28 @@ const AppStorage = (() => {
       if (!Number.isFinite(safeBudget) || safeBudget < 0) {
         throw new Error("Invalid budget value.");
       }
-      localStorage.setItem(KEYS.EXPENSES, JSON.stringify(safeExpenses));
-      localStorage.setItem(KEYS.BUDGET, String(safeBudget));
-      localStorage.setItem(KEYS.CATEGORIES, JSON.stringify(safeCategories));
-      syncToCoreDatabase(safeExpenses, safeBudget, safeCategories);
+      const keys = getStorageKeys();
+      migrateLegacyStorage(keys);
+      const previous = {
+        expenses: localStorage.getItem(keys.EXPENSES),
+        budget: localStorage.getItem(keys.BUDGET),
+        categories: localStorage.getItem(keys.CATEGORIES)
+      };
+      try {
+        localStorage.setItem(keys.EXPENSES, JSON.stringify(safeExpenses));
+        localStorage.setItem(keys.BUDGET, String(safeBudget));
+        localStorage.setItem(keys.CATEGORIES, JSON.stringify(safeCategories));
+      } catch (writeError) {
+        [keys.EXPENSES, keys.BUDGET, keys.CATEGORIES].forEach((key, index) => {
+          const value = [previous.expenses, previous.budget, previous.categories][index];
+          if (value === null) localStorage.removeItem(key);
+          else localStorage.setItem(key, value);
+        });
+        throw writeError;
+      }
+      if (!syncToCoreDatabase(safeExpenses, safeBudget, safeCategories)) {
+        console.warn("Local data saved, but core database synchronization needs attention.");
+      }
       return true;
     } catch (error) {
       console.error("My Khata: could not save data.", error);
@@ -200,7 +258,12 @@ const AppStorage = (() => {
 
   function exportCSV(expenses) {
     const headers = ["Date", "Type", "Category", "Title", "Amount", "Note"];
-    const escapeCell = (value) => `"${String(value ?? "").replace(/"/g, '""')}"`;
+    const escapeCell = (value) => {
+      let text = String(value ?? "");
+      // Spreadsheet formula injection: neutralize formula-leading content.
+      if (/^[\s\u0000-\u001f]*[=+\-@]/.test(text)) text = `'${text}`;
+      return `"${text.replace(/"/g, '""')}"`;
+    };
     const safeExpenses = normalizeRecords(expenses);
     const rows = safeExpenses.map((item) => [
       item.date, item.type, item.category, item.title, item.amount, item.note
