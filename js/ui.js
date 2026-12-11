@@ -206,6 +206,16 @@ const AppUI = (() => {
   function renderAnalytics(records, categories) {
     const expenses = records.filter((x) => x.type !== "income");
     const allTime = FinanceCore.summarize(records);
+    const monthKey = getTodayISO().slice(0, 7);
+    const monthStats = FinanceCore.summarize(records, monthKey);
+    const monthExpenseRecords = expenses.filter((x) => x.date && x.date.slice(0, 7) === monthKey);
+    const daysWithSpending = new Set(monthExpenseRecords.map((x) => x.date)).size;
+    document.getElementById("analyticsMonthLabel").textContent = new Date(`${monthKey}-01T12:00:00`).toLocaleDateString("en-PK", { month: "long", year: "numeric" });
+    document.getElementById("monthIncomeVal").textContent = formatRs(monthStats.income);
+    document.getElementById("monthExpenseVal").textContent = formatRs(monthStats.expense);
+    document.getElementById("monthNetVal").textContent = formatRs(monthStats.net);
+    document.getElementById("monthNetVal").classList.toggle("negative", monthStats.net < 0);
+    document.getElementById("dailyAverageVal").textContent = formatRs(daysWithSpending ? monthStats.expense / daysWithSpending : 0);
     document.getElementById("totalEntriesVal").textContent = String(allTime.transactionCount);
 
     let maxItem = null;
