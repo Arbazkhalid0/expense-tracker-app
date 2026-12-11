@@ -5,7 +5,6 @@
 (function () {
   "use strict";
 
-  // Generate a unique ID
   function generateId(prefix = "mk") {
     let uniquePart;
 
@@ -24,7 +23,6 @@
     return prefix + "_" + uniquePart;
   }
 
-  // Safely clone data
   function clone(data) {
     if (data === undefined) return undefined;
 
@@ -35,7 +33,6 @@
     return JSON.parse(JSON.stringify(data));
   }
 
-  // Check whether a value is a valid number
   function isValidNumber(value) {
     return (
       value !== null &&
@@ -44,7 +41,6 @@
     );
   }
 
-  // Validate a financial amount
   function validateAmount(amount) {
     const value = Number(amount);
 
@@ -63,7 +59,7 @@
     }
 
     if (
-      value > AppConfig.TRANSACTION.MAX_AMOUNT
+      value > window.AppConfig.TRANSACTION.MAX_AMOUNT
     ) {
       return {
         valid: false,
@@ -77,7 +73,6 @@
     };
   }
 
-  // Convert an amount into minor currency units
   function toMinorUnits(amount) {
     const value = Number(amount);
 
@@ -88,7 +83,6 @@
     return Math.round(value * 100);
   }
 
-  // Convert minor units back into a currency amount
   function fromMinorUnits(amount) {
     const value = Number(amount);
 
@@ -99,11 +93,10 @@
     return value / 100;
   }
 
-  // Format currency
   function formatCurrency(
     amount,
-    currency = AppConfig.DEFAULT_CURRENCY,
-    language = AppConfig.DEFAULT_LANGUAGE
+    currency = window.AppConfig.DEFAULT_CURRENCY,
+    language = window.AppConfig.DEFAULT_LANGUAGE
   ) {
     const value = Number(amount);
 
@@ -118,7 +111,6 @@
     }).format(value);
   }
 
-  // Get current date in ISO format
   function getToday() {
     const date = new Date();
 
@@ -133,7 +125,6 @@
     return year + "-" + month + "-" + day;
   }
 
-  // Validate an ISO date
   function isValidDate(dateString) {
     if (
       typeof dateString !== "string" ||
@@ -164,7 +155,6 @@
     return year + "-" + month + "-" + day;
   }
 
-  // Check whether a value is a plain object
   function isObject(value) {
     return (
       value !== null &&
@@ -173,7 +163,6 @@
     );
   }
 
-  // Check whether a value is a non-empty string
   function isNonEmptyString(value) {
     return (
       typeof value === "string" &&
