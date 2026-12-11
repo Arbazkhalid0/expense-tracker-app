@@ -179,6 +179,7 @@
     fromMinorUnits,
     formatCurrency,
     getToday,
+    getDateString,
     isValidDate,
     isObject,
     isNonEmptyString
