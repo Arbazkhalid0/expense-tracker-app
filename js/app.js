@@ -51,6 +51,23 @@
     toastTimer = setTimeout(() => toastEl.classList.add("hidden"), 2300);
   }
 
+  function updateKhataHeaderTitle() {
+    const titleEl = document.getElementById("screenTitle");
+    if (!titleEl) return;
+    if (state.activeScreen !== "home") {
+      titleEl.textContent = SCREEN_TITLES[state.activeScreen] || "My Khata";
+      return;
+    }
+    if (window.AppCoreReady && window.AppKhataContext) {
+      const ctx = AppKhataContext.getContext();
+      if (ctx && ctx.valid && ctx.khata && ctx.khata.name) {
+        titleEl.textContent = ctx.khata.name;
+        return;
+      }
+    }
+    titleEl.textContent = "My Khata";
+  }
+
   function setRecordType(type) {
     state.recordType = type;
     const isIncome = type === "income";
@@ -66,7 +83,7 @@
 
   function switchScreen(screenName) {
     state.activeScreen = screenName;
-    document.getElementById("screenTitle").textContent = SCREEN_TITLES[screenName] || "My Khata";
+    updateKhataHeaderTitle();
 
     document.querySelectorAll(".screen").forEach((sec) => {
       sec.classList.toggle("active", sec.id === `screen-${screenName}`);
@@ -161,13 +178,13 @@
   }
 
   function refreshApp() {
+    updateKhataHeaderTitle();
     AppUI.populateCategorySelects(state.categories, historyCategoryFilter, categoryInput);
     AppUI.renderQuickCategories(quickCatsContainer, state.categories, (cat) => openEntrySheet(cat));
     AppUI.renderHome(state.expenses, state.budget, handleEdit, handleDelete);
     AppUI.renderHistory(getFilteredRecords(), handleEdit, handleDelete);
     AppUI.renderAnalytics(state.expenses, state.categories);
-        CategoryRings.render(document.getElementById("categoryRingsMount"), state.expenses, state.categories);
-    
+    CategoryRings.render(document.getElementById("categoryRingsMount"), state.expenses, state.categories);
   }
 
   /* Calculator Logic */
@@ -538,10 +555,19 @@
     }
   });
 
-  const saved = AppStorage.loadData();
-  state.expenses = saved.expenses;
-  state.budget = saved.budget;
-  state.categories = saved.categories;
-  document.getElementById("todayDateLabel").textContent = AppUI.getTodayISO();
-  refreshApp();
+  function bootApp() {
+    const saved = AppStorage.loadData();
+    state.expenses = saved.expenses;
+    state.budget = saved.budget;
+    state.categories = saved.categories;
+    document.getElementById("todayDateLabel").textContent = AppUI.getTodayISO();
+    refreshApp();
+  }
+
+  if (window.AppCoreReady) {
+    bootApp();
+  } else {
+    window.addEventListener("mykhata:core-ready", bootApp, { once: true });
+    bootApp();
+  }
 })();
