@@ -131,13 +131,10 @@ const AppUI = (() => {
   }
 
   function renderHome(records, budget, onEdit, onDelete) {
-    const expenses = records.filter((x) => x.type !== "income");
-    const incomes = records.filter((x) => x.type === "income");
-
-    const totalExpense = expenses.reduce((s, x) => s + Number(x.amount || 0), 0);
-    const totalIncome = incomes.reduce((s, x) => s + Number(x.amount || 0), 0);
-
-    const netBalance = totalIncome - totalExpense;
+    const allTime = FinanceCore.summarize(records);
+    const totalExpense = allTime.expense;
+    const totalIncome = allTime.income;
+    const netBalance = allTime.net;
 
     const heroBalance = document.getElementById("heroBalance");
     heroBalance.textContent = formatRs(netBalance);
@@ -147,7 +144,10 @@ const AppUI = (() => {
     document.getElementById("homeTotalIncome").textContent = formatRs(totalIncome);
     document.getElementById("homeTotalExpense").textContent = formatRs(totalExpense);
 
-    const pct = budget > 0 ? Math.round((totalExpense / budget) * 100) : 0;
+    // Monthly budget must only include expenses from the current local month.
+    const monthKey = getTodayISO().slice(0, 7);
+    const monthlyStatus = FinanceCore.budgetStatus(records, budget, monthKey);
+    const pct = monthlyStatus.usedPercent;
     const fill = document.getElementById("heroProgressBar");
     fill.style.width = `${Math.min(Math.max(pct, 0), 100)}%`;
     fill.classList.remove("warn", "over");
@@ -205,7 +205,8 @@ const AppUI = (() => {
 
   function renderAnalytics(records, categories) {
     const expenses = records.filter((x) => x.type !== "income");
-    document.getElementById("totalEntriesVal").textContent = String(records.length);
+    const allTime = FinanceCore.summarize(records);
+    document.getElementById("totalEntriesVal").textContent = String(allTime.transactionCount);
 
     let maxItem = null;
     expenses.forEach((item) => {
@@ -221,15 +222,15 @@ const AppUI = (() => {
       ? `${maxItem.title} (${maxItem.category})`
       : "-";
 
-    const totalExpense = expenses.reduce((s, x) => s + Number(x.amount || 0), 0);
+    const totalExpense = allTime.expense;
     const wrap = document.getElementById("analyticsBreakdown");
     wrap.innerHTML = "";
 
-    const breakdownCats = categories.filter((c) => c !== "Income");
-    breakdownCats.forEach((cat) => {
-      const catSum = expenses
-        .filter((x) => x.category === cat)
-        .reduce((s, x) => s + Number(x.amount || 0), 0);
+    const totals = FinanceCore.categoryTotals(records);
+    const breakdownCats = totals.length
+      ? totals
+      : categories.filter((c) => c !== "Income").map((category) => ({ category, amount: 0 }));
+    breakdownCats.forEach(({ category: cat, amount: catSum }) => {
       const pct = totalExpense > 0 ? Math.round((catSum / totalExpense) * 100) : 0;
 
       const row = document.createElement("div");
