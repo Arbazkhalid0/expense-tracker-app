@@ -119,7 +119,12 @@
         </div>
 
         <div class="filter-row">
-          <select id="historyCategoryFilter" class="clean-select"></select>
+          <select id="historyTypeFilter" class="clean-select" aria-label="Record type">
+            <option value="ALL">All Records</option>
+            <option value="EXPENSE">Expenses</option>
+            <option value="INCOME">Income</option>
+          </select>
+          <select id="historyCategoryFilter" class="clean-select" aria-label="Category"></select>
           <span id="filteredTotalBadge" class="total-chip">Rs. 0</span>
         </div>
 
@@ -131,6 +136,15 @@
 
       <!-- ================= SCREEN 3: ANALYTICS ================= -->
       <section id="screen-analytics" class="screen">
+        <div class="white-card monthly-report-card">
+          <div class="section-header"><h2>This Month</h2><span id="analyticsMonthLabel" class="report-month-label">—</span></div>
+          <div class="monthly-report-grid">
+            <div><small>Income</small><strong id="monthIncomeVal">Rs. 0</strong></div>
+            <div><small>Expenses</small><strong id="monthExpenseVal">Rs. 0</strong></div>
+            <div><small>Net</small><strong id="monthNetVal">Rs. 0</strong></div>
+            <div><small>Daily average spent</small><strong id="dailyAverageVal">Rs. 0</strong></div>
+          </div>
+        </div>
         <div class="analytics-cards">
           <div class="mini-card">
             <span>Highest Expense</span>
