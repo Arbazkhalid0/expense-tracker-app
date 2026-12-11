@@ -876,6 +876,12 @@
           categories: state.categories
         };
 
+        // Restore the full Core database first when the backup contains it.
+        // Older v3 backups remain supported and restore legacy records only.
+        if (restored.coreDatabase && window.AppDatabase && typeof AppDatabase.importData === "function") {
+          AppDatabase.importData(restored.coreDatabase);
+        }
+
         state.expenses = restored.expenses;
         state.budget = restored.budget;
         state.categories = restored.categories;
