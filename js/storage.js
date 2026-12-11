@@ -52,15 +52,101 @@ const AppStorage = (() => {
     }));
   }
 
+  function getActiveKhataId() {
+    if (!window.AppCoreReady || !window.AppKhataContext) return null;
+    const ctx = AppKhataContext.getContext();
+    return ctx && ctx.valid ? ctx.khataId : null;
+  }
+
+  function syncToCoreDatabase(expenses, budget, categories) {
+    const khataId = getActiveKhataId();
+    if (!khataId || !window.AppRepositories || !window.AppModels || !window.AppUtils) {
+      return;
+    }
+
+    try {
+      const txRepo = AppRepositories.forKhata("transactions", khataId);
+      const existingTx = txRepo.findAll();
+      existingTx.forEach((rec) => {
+        if (!rec.deletedAt) {
+          txRepo.remove(rec.id);
+        }
+      });
+
+      const user = AppKhataContext.getCurrentUser();
+      const createdBy = user ? user.id : null;
+
+      expenses.forEach((item) => {
+        const tx = AppModels.createTransaction({
+          khataId,
+          createdBy,
+          type: item.type === "income" ? "income" : "expense",
+          amountMinor: AppUtils.toMinorUnits(item.amount),
+          currency: (window.AppConfig && AppConfig.DEFAULT_CURRENCY) || "PKR",
+          date: item.date,
+          title: item.title,
+          description: item.note || "",
+          notes: item.note || "",
+          metadata: {
+            legacyId: item.id,
+            categoryName: item.category
+          }
+        });
+        tx.id = item.id;
+        txRepo.insert(tx);
+      });
+
+      if (window.AppState && typeof AppState.set === "function") {
+        AppState.set("finance.transactions", txRepo.findAll());
+        AppState.set("finance.categories", normalizeCategories(categories));
+      }
+    } catch (err) {
+      console.warn("Core DB sync warning:", err);
+    }
+  }
+
+  function loadFromCoreIfEmpty(khataId) {
+    if (!khataId || !window.AppRepositories || !window.AppUtils) return null;
+    const txRepo = AppRepositories.forKhata("transactions", khataId);
+    const coreTx = txRepo.findAll();
+    if (!Array.isArray(coreTx) || coreTx.length === 0) return null;
+
+    return normalizeRecords(coreTx.map((tx) => ({
+      id: tx.id,
+      amount: typeof tx.amountMinor === "number" ? AppUtils.fromMinorUnits(tx.amountMinor) : Number(tx.amount || 0),
+      title: tx.title || tx.description || "Record",
+      category: (tx.metadata && tx.metadata.categoryName) || (tx.type === "income" ? "Income" : "Other"),
+      date: tx.date,
+      note: tx.notes || tx.description || "",
+      type: tx.type === "income" ? "income" : "expense"
+    })));
+  }
+
   function loadData() {
     try {
       const rawExpenses = JSON.parse(localStorage.getItem(KEYS.EXPENSES) || "[]");
       const rawBudget = Number(localStorage.getItem(KEYS.BUDGET) || 0);
       const rawCats = JSON.parse(localStorage.getItem(KEYS.CATEGORIES) || "null");
+
+      let expenses = normalizeRecords(rawExpenses);
+      const budget = Number.isFinite(rawBudget) && rawBudget >= 0 ? rawBudget : 0;
+      const categories = normalizeCategories(rawCats);
+
+      const khataId = getActiveKhataId();
+      if (expenses.length === 0 && khataId) {
+        const fromCore = loadFromCoreIfEmpty(khataId);
+        if (fromCore && fromCore.length > 0) {
+          expenses = fromCore;
+          localStorage.setItem(KEYS.EXPENSES, JSON.stringify(expenses));
+        }
+      } else if (expenses.length > 0 && khataId) {
+        syncToCoreDatabase(expenses, budget, categories);
+      }
+
       return {
-        expenses: normalizeRecords(rawExpenses),
-        budget: Number.isFinite(rawBudget) && rawBudget >= 0 ? rawBudget : 0,
-        categories: normalizeCategories(rawCats)
+        expenses,
+        budget,
+        categories
       };
     } catch (error) {
       console.error("My Khata: saved data could not be read safely.", error);
@@ -79,6 +165,7 @@ const AppStorage = (() => {
       localStorage.setItem(KEYS.EXPENSES, JSON.stringify(safeExpenses));
       localStorage.setItem(KEYS.BUDGET, String(safeBudget));
       localStorage.setItem(KEYS.CATEGORIES, JSON.stringify(safeCategories));
+      syncToCoreDatabase(safeExpenses, safeBudget, safeCategories);
       return true;
     } catch (error) {
       console.error("My Khata: could not save data.", error);
@@ -101,8 +188,9 @@ const AppStorage = (() => {
   function exportJSON(expenses, budget, categories) {
     const payload = {
       app: "My Khata Expense App",
-      schemaVersion: 2,
+      schemaVersion: 3,
       exportedAt: new Date().toISOString(),
+      activeKhataId: getActiveKhataId(),
       budget: Number(budget) || 0,
       categories: normalizeCategories(categories),
       expenses: normalizeRecords(expenses)
@@ -117,7 +205,6 @@ const AppStorage = (() => {
     const rows = safeExpenses.map((item) => [
       item.date, item.type, item.category, item.title, item.amount, item.note
     ].map(escapeCell).join(","));
-    // UTF-8 BOM improves compatibility with spreadsheet apps.
     downloadBlob("\uFEFF" + [headers.join(","), ...rows].join("\r\n"), "text/csv;charset=utf-8;", `khata-report-${new Date().toISOString().slice(0, 10)}.csv`);
   }
 
