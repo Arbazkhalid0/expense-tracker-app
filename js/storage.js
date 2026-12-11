@@ -251,7 +251,9 @@ const AppStorage = (() => {
       activeKhataId: getActiveKhataId(),
       budget: Number(budget) || 0,
       categories: normalizeCategories(categories),
-      expenses: normalizeRecords(expenses)
+      expenses: normalizeRecords(expenses),
+      coreDatabase: (window.AppDatabase && typeof AppDatabase.exportData === "function")
+        ? JSON.parse(AppDatabase.exportData()) : null
     };
     downloadBlob(JSON.stringify(payload, null, 2), "application/json", `khata-backup-${new Date().toISOString().slice(0, 10)}.json`);
   }
@@ -292,10 +294,20 @@ const AppStorage = (() => {
           if (validRecords.length !== parsed.expenses.length) {
             throw new Error("The backup contains invalid transactions. No data was imported.");
           }
+          let coreDatabase = null;
+          if (parsed.coreDatabase !== undefined && parsed.coreDatabase !== null) {
+            const allowedTables = ["users", "khatas", "members", "transactions", "accounts", "categories", "budgets", "savingsGoals", "loans", "udhaarAccounts", "udhaarEntries"];
+            if (!parsed.coreDatabase || !parsed.coreDatabase.tables ||
+                allowedTables.some((name) => !Array.isArray(parsed.coreDatabase.tables[name]))) {
+              throw new Error("The backup contains an invalid Core database.");
+            }
+            coreDatabase = parsed.coreDatabase;
+          }
           resolve({
             expenses: validRecords,
             budget: safeBudget,
-            categories: normalizeCategories(parsed.categories)
+            categories: normalizeCategories(parsed.categories),
+            coreDatabase
           });
         } catch (error) {
           reject(error instanceof SyntaxError ? new Error("Could not read backup file.") : error);
