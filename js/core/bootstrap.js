@@ -5,6 +5,84 @@
 (function () {
   "use strict";
 
+  const LOCAL_USER_EMAIL = "local@mykhata.app";
+
+  function ensureLocalSessionAndKhata() {
+    if (!window.AppSession || !window.AppKhataContext || !window.AppKhataService) {
+      return null;
+    }
+
+    if (AppSession.isActive()) {
+      const ctx = AppKhataContext.getContext();
+      if (!ctx.valid) {
+        const khatas = AppKhataService.getMyKhatas();
+        if (khatas.length > 0) {
+          AppKhataContext.setActiveKhata(khatas[0].id);
+        } else {
+          AppKhataService.create({
+            name: "My Khata",
+            type: "personal",
+            description: "Default personal khata",
+            currency: (window.AppConfig && AppConfig.DEFAULT_CURRENCY) || "PKR"
+          });
+        }
+      }
+      return AppKhataContext.getContext();
+    }
+
+    const existingUsers = AppRepositories.users.getAll({
+      email: LOCAL_USER_EMAIL
+    });
+
+    let user = existingUsers[0] || null;
+    if (!user) {
+      user = AppModels.createUser({
+        name: "My Khata User",
+        email: LOCAL_USER_EMAIL,
+        preferredLanguage: (window.AppConfig && AppConfig.DEFAULT_LANGUAGE) || "en",
+        currency: (window.AppConfig && AppConfig.DEFAULT_CURRENCY) || "PKR"
+      });
+      user = AppRepositories.users.insert(user);
+    }
+
+    const ownedKhatas = AppRepositories.khatas.findAll({
+      ownerId: user.id
+    }).filter(function (khata) {
+      return khata.status === "active";
+    });
+
+    AppSession.start(user, ownedKhatas);
+
+    let activeContext = null;
+    if (ownedKhatas.length > 0) {
+      activeContext = AppKhataContext.setActiveKhata(ownedKhatas[0].id);
+    } else {
+      const createdKhata = AppKhataService.create({
+        name: "My Khata",
+        type: "personal",
+        description: "Default personal khata",
+        currency: (window.AppConfig && AppConfig.DEFAULT_CURRENCY) || "PKR"
+      });
+      activeContext = AppKhataContext.setActiveKhata(createdKhata.id);
+    }
+
+    if (activeContext && activeContext.valid && window.AppAccountService) {
+      const accountRepo = AppRepositories.forKhata("accounts", activeContext.khataId);
+      const accounts = accountRepo.findAll({ isActive: true });
+      if (accounts.length === 0) {
+        AppAccountService.create({
+          name: "Cash",
+          type: "cash",
+          openingBalance: 0,
+          currency: activeContext.khata.currency || "PKR",
+          description: "Default cash account"
+        });
+      }
+    }
+
+    return AppKhataContext.getContext();
+  }
+
   function startCoreSystem() {
     try {
       if (!window.AppConfig) {
@@ -58,14 +136,24 @@
         throw new Error("Database initialization failed.");
       }
 
+      const context = ensureLocalSessionAndKhata();
       window.AppCoreReady = true;
+
+      if (window.AppEvents && context && context.valid) {
+        AppEvents.emit("core:ready", {
+          khataId: context.khataId,
+          userId: context.user.id
+        });
+      }
 
       console.info(
         "My Khata Core System initialized successfully."
       );
 
       window.dispatchEvent(
-        new CustomEvent("mykhata:core-ready")
+        new CustomEvent("mykhata:core-ready", {
+          detail: { context: context }
+        })
       );
 
     } catch (error) {
