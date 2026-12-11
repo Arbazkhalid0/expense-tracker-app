@@ -244,9 +244,8 @@
       {
         title: "Copy Summary Text",
         run: () => {
-          const exp = state.expenses.filter((x) => x.type !== "income").reduce((s, x) => s + Number(x.amount || 0), 0);
-          const inc = state.expenses.filter((x) => x.type === "income").reduce((s, x) => s + Number(x.amount || 0), 0);
-          const summary = `My Khata Summary (${AppUI.getTodayISO()}): Income ${AppUI.formatRs(inc)} | Spent ${AppUI.formatRs(exp)} | Net ${AppUI.formatRs(inc - exp)}`;
+          const totals = FinanceCore.summarize(state.expenses);
+          const summary = `My Khata Summary (${AppUI.getTodayISO()}): Income ${AppUI.formatRs(totals.income)} | Spent ${AppUI.formatRs(totals.expense)} | Net ${AppUI.formatRs(totals.net)}`;
           if (navigator.clipboard && navigator.clipboard.writeText) {
             navigator.clipboard.writeText(summary).then(() => showToast("Summary copied")).catch(() => showToast(summary));
           } else {
@@ -258,7 +257,7 @@
         title: "Daily Average Expense",
         run: () => {
           const expList = state.expenses.filter((x) => x.type !== "income");
-          const totalExp = expList.reduce((s, x) => s + Number(x.amount || 0), 0);
+          const totalExp = FinanceCore.summarize(expList).expense;
           const uniqueDays = new Set(expList.map((x) => x.date)).size || 1;
           showToast(`Avg / day: ${AppUI.formatRs(totalExp / uniqueDays)}`);
         }
@@ -266,19 +265,16 @@
       {
         title: "Top Spending Category",
         run: () => {
-          const totals = {};
-          state.expenses.filter((x) => x.type !== "income").forEach((x) => {
-            totals[x.category] = (totals[x.category] || 0) + Number(x.amount || 0);
-          });
-          const top = Object.entries(totals).sort((a, b) => b[1] - a[1])[0];
+          const top = FinanceCore.categoryTotals(state.expenses)[0];
           showToast(top ? `Top: ${top[0]} (${AppUI.formatRs(top[1])})` : "No expenses yet");
         }
       },
       {
         title: "Budget Status Check",
         run: () => {
-          const totalExp = state.expenses.filter((x) => x.type !== "income").reduce((s, x) => s + Number(x.amount || 0), 0);
-          const pct = state.budget > 0 ? Math.round((totalExp / state.budget) * 100) : 0;
+          const monthKey = AppUI.getTodayISO().slice(0, 7);
+          const status = FinanceCore.budgetStatus(state.expenses, state.budget, monthKey);
+          const pct = status.usedPercent;
           showToast(state.budget > 0 ? `Used ${pct}% of ${AppUI.formatRs(state.budget)}` : "Budget not set yet");
         }
       },
@@ -380,22 +376,37 @@
     const date = dateInput.value || AppUI.getTodayISO();
     const note = noteInput.value.trim();
 
-    if (!title || !Number.isFinite(amount) || amount <= 0) {
+    if (!title || !Number.isFinite(amount) || amount <= 0 || amount > 1e15) {
       showToast("Enter a valid title and amount");
+      return;
+    }
+    if (!state.categories.includes(category)) {
+      showToast("Please select a valid category");
+      return;
+    }
+    const dateParts = date.split("-").map(Number);
+    const parsedDate = new Date(Date.UTC(dateParts[0], dateParts[1] - 1, dateParts[2]));
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || parsedDate.getUTCFullYear() !== dateParts[0] || parsedDate.getUTCMonth() !== dateParts[1] - 1 || parsedDate.getUTCDate() !== dateParts[2]) {
+      showToast("Please select a valid date");
+      return;
+    }
+    const normalizedAmount = FinanceCore.roundMoney(amount);
+    if (normalizedAmount <= 0) {
+      showToast("Amount must be at least 0.01");
       return;
     }
 
     if (state.editingId) {
       state.expenses = state.expenses.map((item) =>
         item.id === state.editingId
-          ? { ...item, amount, title, category, date, note, type: state.recordType }
+          ? { ...item, amount: normalizedAmount, title, category, date, note, type: state.recordType }
           : item
       );
       showToast("Record updated");
     } else {
       state.expenses.unshift({
         id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-        amount,
+        amount: normalizedAmount,
         title,
         category,
         date,
@@ -405,7 +416,10 @@
       showToast(state.recordType === "income" ? "Income added" : "Expense saved");
     }
 
-    AppStorage.saveData(state.expenses, state.budget, state.categories);
+    if (!AppStorage.saveData(state.expenses, state.budget, state.categories)) {
+      showToast("Could not save. Please check available device storage.");
+      return;
+    }
     closeEntrySheet();
     refreshApp();
   });
