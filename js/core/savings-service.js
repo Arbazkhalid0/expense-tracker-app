@@ -16,6 +16,57 @@
     );
   }
 
+  function getTransactionRepository(khataId) {
+    return AppRepositories.forKhata("transactions", khataId);
+  }
+
+  function getMovementAccount(khataId, accountId) {
+    if (!AppUtils.isNonEmptyString(accountId)) {
+      throw new Error("Select the cash or bank account for this savings movement.");
+    }
+
+    const account = AppRepositories.forKhata(
+      "accounts",
+      khataId
+    ).findById(accountId);
+
+    if (!account || account.isActive !== true) {
+      throw new Error("Selected account is unavailable.");
+    }
+
+    return account;
+  }
+
+  function createSavingsLedger(context, goal, account, amountMinor, movement, details) {
+    const date = details.date || AppUtils.getToday();
+
+    if (!AppUtils.isValidDate(date)) {
+      throw new Error("Invalid savings movement date.");
+    }
+
+    const transaction = AppModels.createTransaction({
+      khataId: context.khataId,
+      createdBy: context.user.id,
+      type: "repayment",
+      amountMinor: amountMinor,
+      currency: account.currency,
+      accountId: account.id,
+      date: date,
+      title: movement === "deposit" ? "Savings Deposit" : "Savings Withdrawal",
+      description: details.note || goal.name,
+      relatedRecordId: goal.id
+    });
+
+    transaction.metadata = {
+      source: "savings",
+      movement: movement,
+      goalId: goal.id,
+      accountEffect: movement === "deposit" ? "out" : "in"
+    };
+
+    return getTransactionRepository(context.khataId).insert(transaction);
+  }
+
   function validateGoal(data) {
     if (!AppUtils.isObject(data)) {
       throw new Error("Invalid savings goal.");
@@ -129,17 +180,26 @@
     };
   }
 
-  function addMoney(goalId, amount) {
+  function addMoney(goalId, amount, details) {
     const context = getContext("canAddTransactions");
-
     const value = Number(amount);
+    const amountMinor = AppUtils.toMinorUnits(value);
 
     if (
       !Number.isFinite(value) ||
       value <= 0 ||
-      !Number.isSafeInteger(AppUtils.toMinorUnits(value))
+      !Number.isSafeInteger(amountMinor) ||
+      amountMinor > AppConfig.TRANSACTION.MAX_AMOUNT * 100
     ) {
       throw new Error("Enter a valid savings amount.");
+    }
+
+    details = details || {};
+    const account = getMovementAccount(context.khataId, details.accountId);
+    const accountBalance = AppAccountService.getBalance(account.id);
+
+    if (accountBalance.balanceMinor < amountMinor) {
+      throw new Error("Insufficient balance in the selected account.");
     }
 
     const repository = getRepository(context.khataId);
@@ -149,46 +209,66 @@
       throw new Error("Active savings goal not found.");
     }
 
-    const amountMinor = AppUtils.toMinorUnits(value);
-    const newSavedAmount =
-      goal.savedAmountMinor + amountMinor;
+    if (goal.currency && goal.currency !== account.currency) {
+      throw new Error("Savings account currency does not match the goal currency.");
+    }
+
+    const newSavedAmount = goal.savedAmountMinor + amountMinor;
 
     if (!Number.isSafeInteger(newSavedAmount)) {
       throw new Error("Savings amount exceeds the allowed limit.");
     }
 
-    const updated = repository.update(goalId, {
-      savedAmountMinor: newSavedAmount,
-      status: newSavedAmount >= goal.targetAmountMinor
-        ? "completed"
-        : "active"
-    });
+    let ledgerEntry = null;
+    try {
+      ledgerEntry = createSavingsLedger(
+        context, goal, account, amountMinor, "deposit", details
+      );
 
-    AppEvents.emit("savings:money-added", {
-      goalId: goalId,
-      amountMinor: amountMinor,
-      khataId: context.khataId
-    });
+      const updated = repository.update(goalId, {
+        savedAmountMinor: newSavedAmount,
+        currency: account.currency,
+        status: newSavedAmount >= goal.targetAmountMinor
+          ? "completed"
+          : "active"
+      });
 
-    if (updated.status === "completed") {
-      AppEvents.emit("savings:goal-completed", {
+      if (!updated) {
+        throw new Error("Unable to update savings goal.");
+      }
+
+      AppEvents.emit("savings:money-added", {
         goalId: goalId,
+        amountMinor: amountMinor,
         khataId: context.khataId
       });
-    }
 
-    return updated;
+      if (updated.status === "completed") {
+        AppEvents.emit("savings:goal-completed", {
+          goalId: goalId,
+          khataId: context.khataId
+        });
+      }
+
+      return updated;
+    } catch (error) {
+      if (ledgerEntry) {
+        getTransactionRepository(context.khataId).remove(ledgerEntry.id);
+      }
+      throw error;
+    }
   }
 
-  function withdrawMoney(goalId, amount) {
+  function withdrawMoney(goalId, amount, details) {
     const context = getContext("canAddTransactions");
-
     const value = Number(amount);
+    const amountMinor = AppUtils.toMinorUnits(value);
 
     if (
       !Number.isFinite(value) ||
       value <= 0 ||
-      !Number.isSafeInteger(AppUtils.toMinorUnits(value))
+      !Number.isSafeInteger(amountMinor) ||
+      amountMinor > AppConfig.TRANSACTION.MAX_AMOUNT * 100
     ) {
       throw new Error("Enter a valid withdrawal amount.");
     }
@@ -196,31 +276,70 @@
     const repository = getRepository(context.khataId);
     const goal = repository.findById(goalId);
 
-    if (!goal) {
-      throw new Error("Savings goal not found.");
+    if (!goal || goal.status === "archived") {
+      throw new Error("Active savings goal not found.");
     }
-
-    const amountMinor = AppUtils.toMinorUnits(value);
 
     if (amountMinor > goal.savedAmountMinor) {
       throw new Error("Withdrawal exceeds saved amount.");
     }
 
-    const newSavedAmount =
-      goal.savedAmountMinor - amountMinor;
+    details = details || {};
+    const account = getMovementAccount(context.khataId, details.accountId);
 
-    const updated = repository.update(goalId, {
-      savedAmountMinor: newSavedAmount,
-      status: "active"
-    });
+    if (goal.currency && goal.currency !== account.currency) {
+      throw new Error("Savings account currency does not match the goal currency.");
+    }
 
-    AppEvents.emit("savings:money-withdrawn", {
-      goalId: goalId,
-      amountMinor: amountMinor,
-      khataId: context.khataId
-    });
+    const newSavedAmount = goal.savedAmountMinor - amountMinor;
+    let ledgerEntry = null;
 
-    return updated;
+    try {
+      ledgerEntry = createSavingsLedger(
+        context, goal, account, amountMinor, "withdrawal", details
+      );
+
+      const updated = repository.update(goalId, {
+        savedAmountMinor: newSavedAmount,
+        status: "active"
+      });
+
+      if (!updated) {
+        throw new Error("Unable to update savings goal.");
+      }
+
+      AppEvents.emit("savings:money-withdrawn", {
+        goalId: goalId,
+        amountMinor: amountMinor,
+        khataId: context.khataId
+      });
+
+      return updated;
+    } catch (error) {
+      if (ledgerEntry) {
+        getTransactionRepository(context.khataId).remove(ledgerEntry.id);
+      }
+      throw error;
+    }
+  }
+
+  function getHistory(goalId) {
+    const context = AppKhataContext.requireContext();
+    const goal = getRepository(context.khataId).findById(goalId);
+
+    if (!goal) {
+      throw new Error("Savings goal not found.");
+    }
+
+    return getTransactionRepository(context.khataId)
+      .findAll({ relatedRecordId: goalId })
+      .filter(function (transaction) {
+        return transaction.metadata &&
+          transaction.metadata.source === "savings";
+      })
+      .sort(function (a, b) {
+        return b.date.localeCompare(a.date);
+      });
   }
 
   function update(goalId, changes) {
@@ -313,6 +432,10 @@
       throw new Error("Savings goal not found.");
     }
 
+    if (goal.savedAmountMinor > 0) {
+      throw new Error("Withdraw or reassign the saved amount before archiving this goal.");
+    }
+
     const updated = repository.update(goalId, {
       status: "archived",
       archivedAt: new Date().toISOString()
@@ -333,6 +456,7 @@
     getProgress,
     addMoney,
     withdrawMoney,
+    getHistory,
     update,
     archive
   });
