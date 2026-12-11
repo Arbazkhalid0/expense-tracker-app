@@ -67,9 +67,23 @@
       throw new Error("Invalid Udhaar account type.");
     }
 
-    const openingBalanceMinor = validateAmount(
+    // Opening balance can be zero or a positive amount
+    const openingBalance = Number(
       data.openingBalance || 0
     );
+
+    if (
+      !Number.isFinite(openingBalance) ||
+      openingBalance < 0 ||
+      !Number.isSafeInteger(
+        AppUtils.toMinorUnits(openingBalance)
+      )
+    ) {
+      throw new Error("Invalid opening balance.");
+    }
+
+    const openingBalanceMinor =
+      AppUtils.toMinorUnits(openingBalance);
 
     const account = AppModels.createUdhaarAccount({
       khataId: context.khataId,
