@@ -2,62 +2,67 @@
    MY KHATA — CORE CONFIGURATION
    ========================================= */
 
-const AppConfig = Object.freeze({
+(function () {
+  "use strict";
 
-  APP_NAME: "My Khata",
+  window.AppConfig = Object.freeze({
 
-  APP_VERSION: "3.0.0",
+    APP_NAME: "My Khata",
 
-  ENVIRONMENT: "development",
+    APP_VERSION: "3.0.0",
 
-  DEFAULT_CURRENCY: "PKR",
+    ENVIRONMENT: "development",
 
-  DEFAULT_LANGUAGE: "en",
+    DEFAULT_CURRENCY: "PKR",
 
-  SUPPORTED_LANGUAGES: ["en", "ur"],
+    DEFAULT_LANGUAGE: "en",
 
-  STORAGE: {
-    PREFIX: "mykhata_",
-    SCHEMA_VERSION: 3
-  },
+    SUPPORTED_LANGUAGES: ["en", "ur"],
 
-  AUTH: {
-    ENABLED: false,
-    SESSION_KEY: "mykhata_session",
-    USER_KEY: "mykhata_user"
-  },
+    STORAGE: {
+      PREFIX: "mykhata_",
+      SCHEMA_VERSION: 3
+    },
 
-  KHATA: {
-    TYPES: [
-      "personal",
-      "family",
-      "business",
-      "friends"
-    ],
+    AUTH: {
+      ENABLED: false,
+      SESSION_KEY: "mykhata_session",
+      USER_KEY: "mykhata_user"
+    },
 
-    DEFAULT_TYPE: "personal",
+    KHATA: {
+      TYPES: [
+        "personal",
+        "family",
+        "business",
+        "friends"
+      ],
 
-    ALLOW_MULTIPLE: true,
+      DEFAULT_TYPE: "personal",
 
-    ALLOW_SHARED_MEMBERS: true
-  },
+      ALLOW_MULTIPLE: true,
 
-  TRANSACTION: {
-    TYPES: [
-      "income",
-      "expense",
-      "transfer",
-      "loan",
-      "repayment"
-    ],
+      ALLOW_SHARED_MEMBERS: true
+    },
 
-    MAX_AMOUNT: 1000000000000
-  },
+    TRANSACTION: {
+      TYPES: [
+        "income",
+        "expense",
+        "transfer",
+        "loan",
+        "repayment"
+      ],
 
-  SYNC: {
-    ENABLED: false,
-    OFFLINE_FIRST: true,
-    AUTO_SYNC: true
-  }
+      MAX_AMOUNT: 1000000000000
+    },
 
-});
+    SYNC: {
+      ENABLED: false,
+      OFFLINE_FIRST: true,
+      AUTO_SYNC: true
+    }
+
+  });
+
+})();
