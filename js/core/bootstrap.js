@@ -19,6 +19,39 @@
         throw new Error("AppDatabase is not loaded.");
       }
 
+      const requiredModules = [
+        "AppEvents",
+        "AppState",
+        "AppValidator",
+        "AppModels",
+        "AppPermissions",
+        "AppRepositories",
+        "AppKhataContext",
+        "AppSession",
+        "AppKhataService",
+        "AppMemberService",
+        "AppAccountService",
+        "AppCategoryService",
+        "AppTransactionService",
+        "AppTransferService",
+        "AppBudgetService",
+        "AppSavingsService",
+        "AppLoanService",
+        "AppUdhaarService"
+      ];
+
+      const missingModules = requiredModules.filter(
+        function (moduleName) {
+          return !window[moduleName];
+        }
+      );
+
+      if (missingModules.length) {
+        throw new Error(
+          "Core modules are missing: " + missingModules.join(", ")
+        );
+      }
+
       const initialized = window.AppDatabase.init();
 
       if (initialized !== true) {
