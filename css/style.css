@@ -1345,3 +1345,15 @@ body {
   .stat-pill { padding: 8px; gap: 6px; }
   .stat-pill strong { font-size: .75rem; }
 }
+
+
+/* Phase 4 — History filters and monthly analytics */
+.filter-row { flex-wrap: wrap; }
+.filter-row .clean-select { flex: 1 1 130px; min-width: 0; }
+.monthly-report-card { margin-bottom: 16px; }
+.report-month-label { color: var(--muted, #718078); font-size: 12px; font-weight: 700; }
+.monthly-report-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 14px; }
+.monthly-report-grid > div { min-width: 0; padding: 13px; border-radius: 14px; background: rgba(31, 120, 82, .07); }
+.monthly-report-grid small { display: block; color: var(--muted, #718078); font-size: 11px; margin-bottom: 6px; }
+.monthly-report-grid strong { display: block; color: var(--ink, #18372b); font-size: clamp(14px, 4vw, 18px); overflow-wrap: anywhere; }
+.monthly-report-grid strong.negative { color: #b54747; }
