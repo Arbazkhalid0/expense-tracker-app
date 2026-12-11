@@ -173,41 +173,62 @@
   // Calculate account balance from its opening balance
   // and recorded income and expense transactions
   function getBalance(accountId) {
-    const context = AppKhataContext.requireContext();
+    function getBalance(accountId) {
+  const context = AppKhataContext.requireContext();
 
-    const account = getRepository(
-      context.khataId
-    ).findById(accountId);
+  const account = getRepository(
+    context.khataId
+  ).findById(accountId);
 
-    if (!account) {
-      throw new Error("Account not found.");
+  if (!account) {
+    throw new Error("Account not found.");
+  }
+
+  let balance = account.openingBalanceMinor || 0;
+
+  const transactions = AppRepositories.forKhata(
+    "transactions",
+    context.khataId
+  ).findAll({
+    accountId: accountId
+  });
+
+  transactions.forEach(function (transaction) {
+
+    if (transaction.type === "income") {
+      balance += transaction.amountMinor;
     }
 
-    let balance = account.openingBalanceMinor || 0;
+    else if (transaction.type === "expense") {
+      balance -= transaction.amountMinor;
+    }
 
-    const transactions = AppRepositories.forKhata(
-      "transactions",
-      context.khataId
-    ).findAll({
-      accountId: accountId
-    });
+    else if (transaction.type === "transfer") {
 
-    transactions.forEach(function (transaction) {
-      if (transaction.type === "income") {
+      if (
+        transaction.metadata &&
+        transaction.metadata.direction === "outgoing"
+      ) {
+        balance -= transaction.amountMinor;
+      }
+
+      else if (
+        transaction.metadata &&
+        transaction.metadata.direction === "incoming"
+      ) {
         balance += transaction.amountMinor;
       }
 
-      if (transaction.type === "expense") {
-        balance -= transaction.amountMinor;
-      }
-    });
+    }
 
-    return {
-      accountId: accountId,
-      balanceMinor: balance,
-      currency: account.currency
-    };
-  }
+  });
+
+  return {
+    accountId: accountId,
+    balanceMinor: balance,
+    currency: account.currency
+  };
+}
 
   // Get balances of all active accounts
   function getAllBalances() {
