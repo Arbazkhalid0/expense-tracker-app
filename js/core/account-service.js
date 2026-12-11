@@ -131,8 +131,7 @@
 
     const allowedFields = [
       "name",
-      "description",
-      "isActive"
+      "description"
     ];
 
     const safeChanges = {};
@@ -150,13 +149,6 @@
       throw new Error("Account name cannot be empty.");
     }
 
-    if (
-      safeChanges.isActive !== undefined &&
-      typeof safeChanges.isActive !== "boolean"
-    ) {
-      throw new Error("Invalid account status.");
-    }
-
     const updated = repository.update(
       accountId,
       safeChanges
@@ -170,64 +162,85 @@
     return updated;
   }
 
-  // Calculate account balance from its opening balance
-  // and recorded income and expense transactions
-    function getBalance(accountId) {
-  const context = AppKhataContext.requireContext();
+  // Calculate the real cash balance from all ledger movements.
+  // Loan and Udhaar movements are deliberately not income/expense.
+  function getBalance(accountId) {
+    const context = AppKhataContext.requireContext();
+    const account = getRepository(context.khataId).findById(accountId);
 
-  const account = getRepository(
-    context.khataId
-  ).findById(accountId);
+    if (!account) {
+      throw new Error("Account not found.");
+    }
 
-  if (!account) {
-    throw new Error("Account not found.");
+    let balance = Number(account.openingBalanceMinor || 0);
+
+    const transactions = AppRepositories.forKhata(
+      "transactions",
+      context.khataId
+    ).findAll({ accountId: accountId });
+
+    transactions.forEach(function (transaction) {
+      const amount = Number(transaction.amountMinor || 0);
+      const metadata = transaction.metadata || {};
+
+      if (!Number.isSafeInteger(amount) || amount < 0) {
+        throw new Error("Invalid transaction amount in account ledger.");
+      }
+
+      // New ledger records use one explicit cash-flow direction.
+      if (metadata.accountEffect === "in") {
+        balance += amount;
+        return;
+      }
+
+      if (metadata.accountEffect === "out") {
+        balance -= amount;
+        return;
+      }
+
+      if (metadata.accountEffect === "none") {
+        return;
+      }
+
+      // Backward compatibility for records created before accountEffect.
+      if (transaction.type === "income") {
+        balance += amount;
+      } else if (transaction.type === "expense") {
+        balance -= amount;
+      } else if (transaction.type === "transfer") {
+        if (metadata.direction === "outgoing") {
+          balance -= amount;
+        } else if (metadata.direction === "incoming") {
+          balance += amount;
+        }
+      } else if (transaction.type === "loan") {
+        if (metadata.movement === "borrowed") {
+          balance += amount;
+        } else if (metadata.movement === "lent") {
+          balance -= amount;
+        }
+      } else if (transaction.type === "repayment") {
+        if (
+          metadata.movement === "borrowed-repayment" ||
+          metadata.movement === "udhaar-payment"
+        ) {
+          balance -= amount;
+        } else if (metadata.movement === "lent-repayment") {
+          balance += amount;
+        }
+      }
+    });
+
+    if (!Number.isSafeInteger(balance)) {
+      throw new Error("Account balance exceeds the supported amount.");
+    }
+
+    return {
+      accountId: accountId,
+      balanceMinor: balance,
+      currency: account.currency
+    };
   }
-
-  let balance = account.openingBalanceMinor || 0;
-
-  const transactions = AppRepositories.forKhata(
-    "transactions",
-    context.khataId
-  ).findAll({
-    accountId: accountId
-  });
-
-  transactions.forEach(function (transaction) {
-
-    if (transaction.type === "income") {
-      balance += transaction.amountMinor;
-    }
-
-    else if (transaction.type === "expense") {
-      balance -= transaction.amountMinor;
-    }
-
-    else if (transaction.type === "transfer") {
-
-      if (
-        transaction.metadata &&
-        transaction.metadata.direction === "outgoing"
-      ) {
-        balance -= transaction.amountMinor;
-      }
-
-      else if (
-        transaction.metadata &&
-        transaction.metadata.direction === "incoming"
-      ) {
-        balance += transaction.amountMinor;
-      }
-
-    }
-
-  });
-
-  return {
-    accountId: accountId,
-    balanceMinor: balance,
-    currency: account.currency
-  };
-}
 
   // Get balances of all active accounts
   function getAllBalances() {
@@ -251,6 +264,13 @@
 
     if (!account) {
       throw new Error("Account not found.");
+    }
+
+    const balance = getBalance(accountId);
+    if (balance.balanceMinor !== 0) {
+      throw new Error(
+        "Move the remaining balance to another account before archiving this account."
+      );
     }
 
     const updated = repository.update(
