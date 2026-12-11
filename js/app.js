@@ -130,6 +130,7 @@
   function getFilteredRecords() {
     const todayStr = AppUI.getTodayISO();
     const now = new Date();
+    const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
     const q = state.searchQuery.trim().toLowerCase();
 
     return state.expenses.filter((item) => {
@@ -145,9 +146,9 @@
       }
 
       if (state.timeFilter === "WEEK") {
-        const itemDate = new Date(item.date);
-        const diffDays = (now - itemDate) / (1000 * 60 * 60 * 24);
-        if (diffDays > 7 || diffDays < -1) return false;
+        const itemDate = new Date(`${item.date}T00:00:00`);
+        const diffDays = Math.floor((startOfToday - itemDate) / 86400000);
+        if (!Number.isFinite(diffDays) || diffDays < 0 || diffDays >= 7) return false;
       }
 
       if (state.timeFilter === "MONTH") {
@@ -171,8 +172,13 @@
   }
 
   function handleDelete(id) {
+    const previous = state.expenses;
     state.expenses = state.expenses.filter((x) => x.id !== id);
-    AppStorage.saveData(state.expenses, state.budget, state.categories);
+    if (!AppStorage.saveData(state.expenses, state.budget, state.categories)) {
+      state.expenses = previous;
+      showToast("Could not delete record. Existing data was kept.");
+      return;
+    }
     refreshApp();
     showToast("Record deleted");
   }
@@ -287,7 +293,7 @@
         title: "Top Spending Category",
         run: () => {
           const top = FinanceCore.categoryTotals(state.expenses)[0];
-          showToast(top ? `Top: ${top[0]} (${AppUI.formatRs(top[1])})` : "No expenses yet");
+          showToast(top ? `Top: ${top.category} (${AppUI.formatRs(top.amount)})` : "No expenses yet");
         }
       },
       {
@@ -419,6 +425,7 @@
       return;
     }
 
+    const previousExpenses = state.expenses;
     if (state.editingId) {
       state.expenses = state.expenses.map((item) =>
         item.id === state.editingId
@@ -440,6 +447,7 @@
     }
 
     if (!AppStorage.saveData(state.expenses, state.budget, state.categories)) {
+      state.expenses = previousExpenses;
       showToast("Could not save. Please check available device storage.");
       return;
     }
@@ -479,8 +487,13 @@
       showToast("Enter a valid budget amount");
       return;
     }
+    const previousBudget = state.budget;
     state.budget = val;
-    AppStorage.saveData(state.expenses, state.budget, state.categories);
+    if (!AppStorage.saveData(state.expenses, state.budget, state.categories)) {
+      state.budget = previousBudget;
+      showToast("Could not save budget. Check device storage.");
+      return;
+    }
     refreshApp();
     showToast("Monthly budget saved");
   });
@@ -496,8 +509,17 @@
       showToast("Category already exists");
       return;
     }
+    if (name.length > 40) {
+      showToast("Category name must be 40 characters or fewer");
+      return;
+    }
+    const previousCategories = [...state.categories];
     state.categories.push(name);
-    AppStorage.saveData(state.expenses, state.budget, state.categories);
+    if (!AppStorage.saveData(state.expenses, state.budget, state.categories)) {
+      state.categories = previousCategories;
+      showToast("Could not save category. Check device storage.");
+      return;
+    }
     customCategoryInput.value = "";
     refreshApp();
     showToast("Category added");
@@ -518,10 +540,21 @@
     if (!file) return;
     try {
       const restored = await AppStorage.parseBackupFile(file);
+      const previous = {
+        expenses: state.expenses,
+        budget: state.budget,
+        categories: state.categories
+      };
       state.expenses = restored.expenses;
       state.budget = restored.budget;
       state.categories = restored.categories;
-      AppStorage.saveData(state.expenses, state.budget, state.categories);
+      if (!AppStorage.saveData(state.expenses, state.budget, state.categories)) {
+        state.expenses = previous.expenses;
+        state.budget = previous.budget;
+        state.categories = previous.categories;
+        showToast("Restore failed. Your existing data was kept.");
+        return;
+      }
       refreshApp();
       showToast("Backup restored");
     } catch (err) {
@@ -532,9 +565,15 @@
 
   document.getElementById("clearAllDataBtn").addEventListener("click", () => {
     if (!confirm("Are you sure you want to delete all records and budget data?")) return;
+    const previous = { expenses: state.expenses, budget: state.budget };
     state.expenses = [];
     state.budget = 0;
-    AppStorage.saveData(state.expenses, state.budget, state.categories);
+    if (!AppStorage.saveData(state.expenses, state.budget, state.categories)) {
+      state.expenses = previous.expenses;
+      state.budget = previous.budget;
+      showToast("Could not clear data. Existing data was kept.");
+      return;
+    }
     refreshApp();
     showToast("All data cleared");
   });
@@ -567,7 +606,8 @@
   if (window.AppCoreReady) {
     bootApp();
   } else {
+    // Wait for Khata context before loading namespaced local data.
+    // Loading early could bind legacy data to a temporary default namespace.
     window.addEventListener("mykhata:core-ready", bootApp, { once: true });
-    bootApp();
   }
 })();
