@@ -15,6 +15,7 @@
     recordType: "expense",
     timeFilter: "ALL",
     categoryFilter: "ALL",
+    typeFilter: "ALL",
     searchQuery: ""
   };
 
@@ -118,6 +119,9 @@
       if (state.categoryFilter !== "ALL" && item.category !== state.categoryFilter) {
         return false;
       }
+
+      if (state.typeFilter === "INCOME" && item.type !== "income") return false;
+      if (state.typeFilter === "EXPENSE" && item.type === "income") return false;
 
       if (state.timeFilter === "TODAY" && item.date !== todayStr) {
         return false;
@@ -290,6 +294,8 @@
         run: () => {
           state.timeFilter = "ALL";
           state.categoryFilter = "ALL";
+          state.typeFilter = "ALL";
+          document.getElementById("historyTypeFilter").value = "ALL";
           state.searchQuery = "";
           document.getElementById("historySearchInput").value = "";
           historyCategoryFilter.value = "ALL";
@@ -427,6 +433,11 @@
   /* Filters */
   document.getElementById("historySearchInput").addEventListener("input", (e) => {
     state.searchQuery = e.target.value;
+    AppUI.renderHistory(getFilteredRecords(), handleEdit, handleDelete);
+  });
+
+  document.getElementById("historyTypeFilter").addEventListener("change", (e) => {
+    state.typeFilter = e.target.value;
     AppUI.renderHistory(getFilteredRecords(), handleEdit, handleDelete);
   });
 
