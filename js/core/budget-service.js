@@ -82,7 +82,11 @@
         context.khataId
       ).findById(data.categoryId);
 
-      if (!category || category.type !== "expense") {
+      if (
+        !category ||
+        category.isActive !== true ||
+        category.type !== "expense"
+      ) {
         throw new Error("Select a valid expense category.");
       }
     }
@@ -179,7 +183,11 @@
           context.khataId
         ).findById(changes.categoryId);
 
-        if (!category || category.type !== "expense") {
+        if (
+          !category ||
+          category.isActive !== true ||
+          category.type !== "expense"
+        ) {
           throw new Error("Invalid expense category.");
         }
       }
