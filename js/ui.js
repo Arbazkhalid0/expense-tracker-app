@@ -219,7 +219,7 @@ const AppUI = (() => {
     document.getElementById("totalEntriesVal").textContent = String(allTime.transactionCount);
 
     let maxItem = null;
-    expenses.forEach((item) => {
+    monthExpenseRecords.forEach((item) => {
       if (!maxItem || Number(item.amount) > Number(maxItem.amount)) {
         maxItem = item;
       }
