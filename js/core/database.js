@@ -266,6 +266,33 @@
     );
   }
 
+  function importData(data) {
+    ensureReady();
+    if (!validateDatabase(data)) {
+      throw new Error("Backup database structure is invalid.");
+    }
+    const clean = createEmptyDatabase();
+    TABLES.forEach(function (table) {
+      const rows = data.tables[table];
+      if (!Array.isArray(rows) || rows.some(function (row) {
+        return !row || typeof row !== "object" || Array.isArray(row) ||
+          typeof row.id !== "string" || !row.id.trim();
+      })) {
+        throw new Error("Backup contains invalid records in " + table + ".");
+      }
+      const ids = new Set();
+      rows.forEach(function (row) {
+        if (ids.has(row.id)) throw new Error("Backup contains duplicate IDs in " + table + ".");
+        ids.add(row.id);
+      });
+      clean.tables[table] = AppUtils.clone(rows);
+    });
+    const previous = database;
+    database = clean;
+    try { persist(); } catch (error) { database = previous; throw error; }
+    return true;
+  }
+
   function getTableNames() {
     return TABLES.slice();
   }
@@ -279,6 +306,7 @@
     remove,
     count,
     exportData,
+    importData,
     getTableNames
   });
 
