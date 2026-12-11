@@ -1199,3 +1199,149 @@ body {
 .exp-text {
   color: #dc2626;
 }
+
+/* =========================================================
+   PHASE 3 — PROFESSIONAL FINANCE DASHBOARD VISUAL REFRESH
+   Keeps existing IDs and interactions intact.
+   ========================================================= */
+:root {
+  --mk-ink: #14251f;
+  --mk-muted: #718078;
+  --mk-green: #174d3c;
+  --mk-green-2: #236b50;
+  --mk-mint: #dff1e8;
+  --mk-cream: #f5f7f2;
+  --mk-line: #e7ece6;
+  --mk-gold: #c69a53;
+  --mk-card: #ffffff;
+}
+
+html { background: var(--mk-cream); }
+body {
+  background: radial-gradient(circle at 50% -10%, #e3eee5 0, var(--mk-cream) 42%, #f2f4ef 100%);
+  color: var(--mk-ink);
+  font-family: "Plus Jakarta Sans", sans-serif;
+}
+.mobile-app {
+  max-width: 520px;
+  background: #fbfcf9;
+  box-shadow: 0 18px 70px rgba(22, 48, 37, .10);
+  border-left: 1px solid rgba(23, 77, 60, .05);
+  border-right: 1px solid rgba(23, 77, 60, .05);
+}
+.app-topbar {
+  padding: 15px 18px 13px;
+  background: rgba(251, 252, 249, .94);
+  border-bottom: 1px solid var(--mk-line);
+  backdrop-filter: blur(16px);
+}
+.logo-box {
+  width: 42px; height: 42px; border-radius: 14px;
+  background: linear-gradient(145deg, #24674e, #123d30);
+  box-shadow: 0 6px 14px rgba(23, 77, 60, .20);
+  letter-spacing: -.5px;
+}
+.topbar-title { color: var(--mk-ink); font-size: 1.08rem; font-weight: 800; letter-spacing: -.45px; }
+.topbar-date { color: var(--mk-muted); font-size: .69rem; font-weight: 600; }
+.icon-chip-btn {
+  background: #edf5ef; color: var(--mk-green); border: 1px solid #dcebe0;
+  padding: 8px 12px; font-size: .72rem;
+}
+.dots-btn { background: #fff; border: 1px solid var(--mk-line); border-radius: 12px; }
+.dots-grid-icon i { background: var(--mk-green); }
+.screens-wrapper { padding: 17px 17px 104px; }
+.screen { gap: 21px; }
+.hero-card {
+  position: relative; overflow: hidden;
+  background: linear-gradient(128deg, #1e6048 0%, #174b3a 48%, #103629 100%);
+  border: 1px solid rgba(255,255,255,.13);
+  border-radius: 25px;
+  padding: 21px 19px 18px;
+  box-shadow: 0 16px 32px rgba(18, 64, 47, .19);
+}
+.hero-card::before, .hero-card::after {
+  content: ""; position: absolute; border-radius: 50%; pointer-events: none;
+  border: 1px solid rgba(255,255,255,.09);
+}
+.hero-card::before { width: 220px; height: 220px; right: -85px; top: -125px; box-shadow: 0 0 0 18px rgba(255,255,255,.025), 0 0 0 38px rgba(255,255,255,.018); }
+.hero-card::after { width: 115px; height: 115px; right: 22px; bottom: -90px; }
+.hero-card > * { position: relative; z-index: 1; }
+.hero-label { color: #d1e5d9; font-size: .76rem; font-weight: 600; letter-spacing: .15px; }
+.hero-badge { background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.12); color: #f4e5c8; padding: 5px 10px; }
+.hero-amount { font-size: clamp(1.85rem, 8vw, 2.25rem); letter-spacing: -1.1px; margin: 9px 0 17px; }
+.hero-progress-meta { color: #d2e4d9; font-size: .7rem; font-weight: 600; }
+.hero-track { height: 8px; background: rgba(255,255,255,.17); }
+.hero-fill { background: linear-gradient(90deg, #b7e5c8, #e2c28b); }
+.hero-stats { gap: 9px; }
+.stat-pill { background: rgba(255,255,255,.105); border: 1px solid rgba(255,255,255,.08); border-radius: 15px; padding: 10px; }
+.stat-icon { border-radius: 10px; }
+.stat-pill small { color: #c6ddd0; font-size: .66rem; }
+.stat-pill strong { color: #fff; font-size: .82rem; letter-spacing: -.2px; }
+.section-block { gap: 12px; }
+.section-header { align-items: center; margin-bottom: 2px; }
+.section-header h2 { color: var(--mk-ink); font-size: .98rem; font-weight: 800; letter-spacing: -.35px; }
+.link-btn { color: var(--mk-green-2); font-weight: 800; font-size: .7rem; }
+.quick-cats { gap: 10px; }
+.quick-cats > * { border-radius: 17px !important; }
+.white-card, .mini-card, .empty-box {
+  background: var(--mk-card); border: 1px solid var(--mk-line);
+  border-radius: 19px; box-shadow: 0 5px 18px rgba(30, 57, 43, .045);
+}
+.white-card { padding: 17px; }
+.mini-card { padding: 15px; }
+.card-heading { color: var(--mk-ink); font-size: .96rem; font-weight: 800; }
+.card-sub { color: var(--mk-muted); font-size: .76rem; line-height: 1.6; }
+.tx-list { gap: 9px; }
+.tx-list li, .tx-item {
+  border: 1px solid var(--mk-line); border-radius: 16px;
+  background: #fff; box-shadow: 0 3px 12px rgba(30,57,43,.035);
+}
+.search-bar-wrap input, input, select {
+  border-color: #e2e9e2;
+}
+.search-bar-wrap input:focus, input:focus, select:focus {
+  border-color: #75a88c; box-shadow: 0 0 0 3px rgba(35,107,80,.10); outline: none;
+}
+.filter-pills { gap: 7px; }
+.pill-btn { border-radius: 999px; }
+.pill-btn.active { background: var(--mk-green); border-color: var(--mk-green); color: #fff; }
+.total-chip { background: #eaf4ed; color: var(--mk-green); border-radius: 999px; }
+.primary-btn {
+  background: linear-gradient(135deg, #236b50, #174b3a);
+  border: 0; border-radius: 13px; box-shadow: 0 7px 15px rgba(23,77,60,.16);
+}
+.secondary-btn { background: #f1f6f1; color: var(--mk-green); border: 1px solid #dfebe1; border-radius: 12px; }
+.danger-btn { border-radius: 12px; }
+.bottom-nav {
+  background: rgba(255,255,255,.96); border-top: 1px solid var(--mk-line);
+  box-shadow: 0 -8px 28px rgba(20,45,32,.055); backdrop-filter: blur(16px);
+  padding-bottom: max(8px, env(safe-area-inset-bottom));
+}
+.nav-item { color: #829087; font-weight: 700; }
+.nav-item.active { color: var(--mk-green); }
+.nav-icon { font-size: 1.22rem; }
+.fab-btn {
+  background: linear-gradient(145deg, #2b7959, #174b3a);
+  box-shadow: 0 8px 18px rgba(23,77,60,.28); border: 4px solid #fbfcf9;
+}
+.sheet-backdrop, .modal-backdrop { backdrop-filter: blur(5px); }
+.bottom-sheet, .modal-box {
+  border: 1px solid rgba(23,77,60,.09); border-radius: 25px 25px 0 0;
+  box-shadow: 0 -16px 55px rgba(20,45,32,.16);
+}
+.sheet-handle { background: #d9e2da; }
+.close-x { background: #f0f5f0; color: var(--mk-green); border-radius: 11px; }
+.toast { border-radius: 13px; }
+
+@media (min-width: 700px) {
+  body { padding: 22px 0; }
+  .mobile-app { min-height: calc(100vh - 44px); border-radius: 28px; overflow: hidden; }
+  .app-topbar { border-radius: 28px 28px 0 0; }
+}
+@media (max-width: 360px) {
+  .screens-wrapper { padding-left: 13px; padding-right: 13px; }
+  .hero-card { padding: 18px 15px 15px; }
+  .hero-amount { font-size: 1.75rem; }
+  .stat-pill { padding: 8px; gap: 6px; }
+  .stat-pill strong { font-size: .75rem; }
+}
