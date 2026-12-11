@@ -268,6 +268,32 @@ const AppUI = (() => {
       row.append(top, bar);
       wrap.appendChild(row);
     });
+
+    // Core module snapshot: keep the original report intact and add live balances.
+    const analyticsRoot = document.getElementById("screen-analytics");
+    if (analyticsRoot && window.AppCoreReady) {
+      let snapshot = document.getElementById("coreFinanceSnapshot");
+      if (!snapshot) {
+        snapshot = document.createElement("section");
+        snapshot.id = "coreFinanceSnapshot";
+        snapshot.className = "white-card core-finance-snapshot";
+        snapshot.innerHTML = '<div class="section-header"><h2>Khata Overview</h2><span class="report-month-label">All modules</span></div><div class="monthly-report-grid"><div><small>Account Balance</small><strong id="coreAccountsTotal">—</strong></div><div><small>Loan Outstanding</small><strong id="coreLoansTotal">—</strong></div><div><small>Saved Amount</small><strong id="coreSavingsTotal">—</strong></div><div><small>Shop Udhaar</small><strong id="coreUdhaarTotal">—</strong></div></div>';
+        analyticsRoot.appendChild(snapshot);
+      }
+      const show = (id, value) => { const el = document.getElementById(id); if (el) el.textContent = formatRs(value); };
+      try {
+        const accounts = window.AppAccountService ? AppAccountService.getAllBalances() : [];
+        show("coreAccountsTotal", accounts.reduce((sum, x) => sum + Number(x.balance.balanceMinor || 0), 0) / 100);
+        const loans = window.AppLoanService ? AppLoanService.getAll(undefined, true) : [];
+        show("coreLoansTotal", loans.reduce((sum, loan) => sum + Math.max(0, Number(loan.amountMinor || 0) - Number(loan.settledAmountMinor || 0)), 0) / 100);
+        const goals = window.AppSavingsService ? AppSavingsService.getAll(true) : [];
+        show("coreSavingsTotal", goals.reduce((sum, goal) => sum + Number(goal.savedAmountMinor || 0), 0) / 100);
+        const creditAccounts = window.AppUdhaarService ? AppUdhaarService.getAccountsList(true) : [];
+        show("coreUdhaarTotal", creditAccounts.reduce((sum, account) => sum + Number(AppUdhaarService.getBalance(account.id).remainingMinor || 0), 0) / 100);
+      } catch (error) {
+        console.warn("Could not refresh Core finance report:", error);
+      }
+    }
   }
 
   return {
