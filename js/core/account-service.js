@@ -172,7 +172,6 @@
 
   // Calculate account balance from its opening balance
   // and recorded income and expense transactions
-  function getBalance(accountId) {
     function getBalance(accountId) {
   const context = AppKhataContext.requireContext();
 
