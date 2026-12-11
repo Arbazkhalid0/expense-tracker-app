@@ -133,7 +133,9 @@
     ).findById(accountId);
   }
 
-  // Add a purchase or payment entry
+  // Add a purchase on credit or a payment against the liability.
+  // Purchases become expenses but do not reduce cash immediately.
+  // Payments reduce cash and the Udhaar liability, not expense again.
   function addEntry(data) {
     const context = getContext("canAddTransactions");
 
@@ -145,16 +147,15 @@
       throw new Error("Invalid Udhaar entry type.");
     }
 
-    const account = getAccounts(
-      context.khataId
-    ).findById(data.udhaarAccountId);
+    const account = getAccounts(context.khataId).findById(
+      data.udhaarAccountId
+    );
 
-    if (!account || !account.isActive) {
+    if (!account || account.isActive !== true) {
       throw new Error("Active Udhaar account not found.");
     }
 
     const amountMinor = validateAmount(data.amount);
-
     const date = data.date || AppUtils.getToday();
 
     if (!AppUtils.isValidDate(date)) {
@@ -168,14 +169,55 @@
       throw new Error("Purchase details are required.");
     }
 
+    let paymentAccount = null;
+
     if (data.type === "payment") {
-      const currentBalance = getBalance(
-        account.id
-      ).remainingMinor;
+      const currentBalance = getBalance(account.id).remainingMinor;
 
       if (amountMinor > currentBalance) {
         throw new Error("Payment exceeds outstanding Udhaar.");
       }
+
+      if (!AppUtils.isNonEmptyString(data.paymentAccountId)) {
+        throw new Error("Select the cash or bank account used for payment.");
+      }
+
+      paymentAccount = AppRepositories.forKhata(
+        "accounts",
+        context.khataId
+      ).findById(data.paymentAccountId);
+
+      if (!paymentAccount || paymentAccount.isActive !== true) {
+        throw new Error("Selected payment account is unavailable.");
+      }
+
+      if (paymentAccount.currency !== (context.khata.currency || AppConfig.DEFAULT_CURRENCY)) {
+        throw new Error("Payment account currency does not match Khata currency.");
+      }
+
+      const balance = AppAccountService.getBalance(paymentAccount.id);
+      if (balance.balanceMinor < amountMinor) {
+        throw new Error("Insufficient balance in the selected payment account.");
+      }
+    }
+
+    let categoryId = null;
+
+    if (data.type === "purchase" && data.categoryId) {
+      const category = AppRepositories.forKhata(
+        "categories",
+        context.khataId
+      ).findById(data.categoryId);
+
+      if (
+        !category ||
+        category.isActive !== true ||
+        category.type !== "expense"
+      ) {
+        throw new Error("Select a valid expense category.");
+      }
+
+      categoryId = category.id;
     }
 
     const entry = AppModels.createUdhaarEntry({
@@ -185,25 +227,65 @@
       type: data.type,
       amountMinor: amountMinor,
       date: date,
-      title: data.title || (
-        data.type === "payment" ? "Payment" : ""
-      ),
+      title: data.title || (data.type === "payment" ? "Payment" : ""),
       description: data.description || "",
-      paymentAccountId: data.paymentAccountId || null
+      paymentAccountId: paymentAccount ? paymentAccount.id : null
     });
 
-    const saved = getEntries(
+    const entryRepository = getEntries(context.khataId);
+    const transactionRepository = AppRepositories.forKhata(
+      "transactions",
       context.khataId
-    ).insert(entry);
+    );
 
-    AppEvents.emit("udhaar:entry-created", {
-      entryId: saved.id,
-      accountId: account.id,
-      type: saved.type,
-      khataId: context.khataId
-    });
+    const savedEntry = entryRepository.insert(entry);
+    let ledgerEntry = null;
 
-    return saved;
+    try {
+      const transaction = AppModels.createTransaction({
+        khataId: context.khataId,
+        createdBy: context.user.id,
+        type: data.type === "purchase" ? "expense" : "repayment",
+        amountMinor: amountMinor,
+        currency: paymentAccount
+          ? paymentAccount.currency
+          : (context.khata.currency || AppConfig.DEFAULT_CURRENCY),
+        categoryId: categoryId,
+        accountId: paymentAccount ? paymentAccount.id : null,
+        date: date,
+        title: data.type === "purchase"
+          ? data.title.trim()
+          : "Udhaar Payment",
+        description: data.description || account.name,
+        relatedRecordId: savedEntry.id
+      });
+
+      transaction.metadata = {
+        source: "udhaar",
+        movement: data.type,
+        udhaarAccountId: account.id,
+        udhaarEntryId: savedEntry.id,
+        accountEffect: data.type === "payment" ? "out" : "none"
+      };
+
+      ledgerEntry = transactionRepository.insert(transaction);
+
+      AppEvents.emit("udhaar:entry-created", {
+        entryId: savedEntry.id,
+        accountId: account.id,
+        type: savedEntry.type,
+        khataId: context.khataId
+      });
+
+      return savedEntry;
+
+    } catch (error) {
+      if (ledgerEntry) {
+        transactionRepository.remove(ledgerEntry.id);
+      }
+      entryRepository.remove(savedEntry.id);
+      throw error;
+    }
   }
 
   // Calculate outstanding balance
