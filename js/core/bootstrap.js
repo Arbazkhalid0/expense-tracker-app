@@ -30,7 +30,7 @@
       return AppKhataContext.getContext();
     }
 
-    const existingUsers = AppRepositories.users.getAll({
+    const existingUsers = AppRepositories.users.findAll({
       email: LOCAL_USER_EMAIL
     });
 
