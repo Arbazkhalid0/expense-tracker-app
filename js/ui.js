@@ -132,7 +132,7 @@ const AppUI = (() => {
 
   function renderHome(records, budget, onEdit, onDelete) {
     const allTime = FinanceCore.summarize(records);
-    const totalExpense = allTime.expense;
+    const totalExpense = displayedStats.expense;
     const totalIncome = allTime.income;
     const netBalance = allTime.net;
 
@@ -203,20 +203,33 @@ const AppUI = (() => {
     });
   }
 
-  function renderAnalytics(records, categories) {
+  function renderAnalytics(records, categories, rangeFrom = "", rangeTo = "") {
     const expenses = records.filter((x) => x.type !== "income");
     const allTime = FinanceCore.summarize(records);
     const monthKey = getTodayISO().slice(0, 7);
     const monthStats = FinanceCore.summarize(records, monthKey);
-    const monthExpenseRecords = expenses.filter((x) => x.date && x.date.slice(0, 7) === monthKey);
+    const rangeRecords = records.filter((x) => (!rangeFrom || x.date >= rangeFrom) && (!rangeTo || x.date <= rangeTo));
+    const rangeStats = FinanceCore.summarize(rangeRecords);
+    const setText = (id, value) => { const el = document.getElementById(id); if (el) el.textContent = value; };
+    setText("rangeIncomeVal", formatRs(rangeStats.income));
+    setText("rangeExpenseVal", formatRs(rangeStats.expense));
+    setText("rangeNetVal", formatRs(rangeStats.net));
+    setText("rangeEntriesVal", String(rangeStats.transactionCount));
+    const reportLabel = rangeFrom || rangeTo ? `${rangeFrom || "Beginning"} — ${rangeTo || "No end date"}` : "All dates";
+    const reportTools = document.querySelector(".report-tools-card .section-header h2");
+    if (reportTools) reportTools.textContent = `Custom Report · ${reportLabel}`;
+    const monthExpenseRecords = (rangeFrom || rangeTo)
+      ? rangeRecords.filter((x) => x.type !== "income")
+      : expenses.filter((x) => x.date && x.date.slice(0, 7) === monthKey);
     const daysWithSpending = new Set(monthExpenseRecords.map((x) => x.date)).size;
-    document.getElementById("analyticsMonthLabel").textContent = new Date(`${monthKey}-01T12:00:00`).toLocaleDateString("en-PK", { month: "long", year: "numeric" });
-    document.getElementById("monthIncomeVal").textContent = formatRs(monthStats.income);
-    document.getElementById("monthExpenseVal").textContent = formatRs(monthStats.expense);
-    document.getElementById("monthNetVal").textContent = formatRs(monthStats.net);
-    document.getElementById("monthNetVal").classList.toggle("negative", monthStats.net < 0);
-    document.getElementById("dailyAverageVal").textContent = formatRs(daysWithSpending ? monthStats.expense / daysWithSpending : 0);
-    document.getElementById("totalEntriesVal").textContent = String(allTime.transactionCount);
+    document.getElementById("analyticsMonthLabel").textContent = (rangeFrom || rangeTo) ? reportLabel : new Date(`${monthKey}-01T12:00:00`).toLocaleDateString("en-PK", { month: "long", year: "numeric" });
+    const displayedStats = (rangeFrom || rangeTo) ? rangeStats : monthStats;
+    document.getElementById("monthIncomeVal").textContent = formatRs(displayedStats.income);
+    document.getElementById("monthExpenseVal").textContent = formatRs(displayedStats.expense);
+    document.getElementById("monthNetVal").textContent = formatRs(displayedStats.net);
+    document.getElementById("monthNetVal").classList.toggle("negative", displayedStats.net < 0);
+    document.getElementById("dailyAverageVal").textContent = formatRs(daysWithSpending ? displayedStats.expense / daysWithSpending : 0);
+    document.getElementById("totalEntriesVal").textContent = String(displayedStats.transactionCount);
 
     let maxItem = null;
     monthExpenseRecords.forEach((item) => {
@@ -232,11 +245,11 @@ const AppUI = (() => {
       ? `${maxItem.title} (${maxItem.category})`
       : "-";
 
-    const totalExpense = allTime.expense;
+    const totalExpense = displayedStats.expense;
     const wrap = document.getElementById("analyticsBreakdown");
     wrap.innerHTML = "";
 
-    const totals = FinanceCore.categoryTotals(records);
+    const totals = FinanceCore.categoryTotals((rangeFrom || rangeTo) ? rangeRecords : records);
     const breakdownCats = totals.length
       ? totals
       : categories.filter((c) => c !== "Income").map((category) => ({ category, amount: 0 }));
