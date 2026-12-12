@@ -132,7 +132,7 @@ const AppUI = (() => {
 
   function renderHome(records, budget, onEdit, onDelete) {
     const allTime = FinanceCore.summarize(records);
-    const totalExpense = displayedStats.expense;
+    const totalExpense = allTime.expense;
     const totalIncome = allTime.income;
     const netBalance = allTime.net;
 
