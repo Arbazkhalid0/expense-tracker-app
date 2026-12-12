@@ -118,6 +118,11 @@
           <button class="pill-btn" type="button" data-time="MONTH">This Month</button>
         </div>
 
+        <div class="filter-row date-filter-row">
+          <label>From <input id="historyFromDate" type="date" aria-label="History from date"></label>
+          <label>To <input id="historyToDate" type="date" aria-label="History to date"></label>
+          <button id="historyDateClearBtn" class="secondary-btn" type="button">Clear dates</button>
+        </div>
         <div class="filter-row">
           <select id="historyTypeFilter" class="clean-select" aria-label="Record type">
             <option value="ALL">All Records</option>
@@ -126,6 +131,7 @@
           </select>
           <select id="historyCategoryFilter" class="clean-select" aria-label="Category"></select>
           <span id="filteredTotalBadge" class="total-chip">Rs. 0</span>
+          <button id="exportFilteredCsvBtn" class="secondary-btn" type="button">Export filtered CSV</button>
         </div>
 
         <ul id="fullExpenseList" class="tx-list"></ul>
@@ -136,6 +142,19 @@
 
       <!-- ================= SCREEN 3: ANALYTICS ================= -->
       <section id="screen-analytics" class="screen">
+        <div class="white-card report-tools-card">
+          <div class="section-header"><h2>Custom Report</h2><button id="printReportBtn" class="secondary-btn" type="button">Print / Save PDF</button></div>
+          <div class="filter-row date-filter-row">
+            <label>From <input id="reportFromDate" type="date" aria-label="Report from date"></label>
+            <label>To <input id="reportToDate" type="date" aria-label="Report to date"></label>
+          </div>
+          <div class="monthly-report-grid report-range-grid">
+            <div><small>Income</small><strong id="rangeIncomeVal">Rs. 0</strong></div>
+            <div><small>Expenses</small><strong id="rangeExpenseVal">Rs. 0</strong></div>
+            <div><small>Net</small><strong id="rangeNetVal">Rs. 0</strong></div>
+            <div><small>Entries</small><strong id="rangeEntriesVal">0</strong></div>
+          </div>
+        </div>
         <div class="white-card monthly-report-card">
           <div class="section-header"><h2>This Month</h2><span id="analyticsMonthLabel" class="report-month-label">—</span></div>
           <div class="monthly-report-grid">
@@ -154,7 +173,7 @@
           <div class="mini-card">
             <span>Total Entries</span>
             <strong id="totalEntriesVal">0</strong>
-            <small>All records</small>
+            <small>Selected period</small>
           </div>
         </div>
 
