@@ -1361,3 +1361,18 @@ body {
 /* Additional visible Khata modules */
 .khata-feature-hub{margin-top:22px}.module-tag{font-size:10px;font-weight:800;letter-spacing:.08em;color:#24765b;background:#e9f7f0;padding:7px 10px;border-radius:20px}.module-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}.module-tile{display:flex;flex-direction:column;align-items:flex-start;gap:6px;text-align:left;padding:16px 14px;background:#fff;border:1px solid #e7eeea;border-radius:18px;color:#173e32;box-shadow:0 4px 14px rgba(20,70,52,.04);min-height:112px}.module-emoji{font-size:25px}.module-tile strong{font-size:14px}.module-tile small{font-size:11px;color:#7b8982;line-height:1.4}.khata-module-screen{padding-bottom:28px}.module-screen-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:8px 0 20px}.module-screen-head>div>span{font-size:28px}.module-screen-head h2{margin:6px 0 3px;font-size:22px}.module-screen-head p,.module-note{margin:0;color:#7a8781;font-size:12px}.module-actions{display:flex;gap:9px;flex-wrap:wrap;margin-bottom:16px}.module-actions .primary-btn{flex:1;min-width:130px}.module-content{display:grid;gap:11px}.module-card{background:#fff;border:1px solid #e9efeb;border-radius:17px;padding:16px;box-shadow:0 4px 14px rgba(20,70,52,.035)}.module-card h3{font-size:15px;margin:0 0 7px;color:#173e32}.module-card h3 small{font-size:11px;color:#76857d;font-weight:600;margin-left:5px}.module-card p{font-size:12px;color:#7b8982;margin:6px 0 0}.module-card>strong{font-size:21px;color:#17634a}.module-progress{height:8px;background:#e8efeb;border-radius:20px;overflow:hidden;margin-top:12px}.module-progress i{display:block;height:100%;background:#21845f;border-radius:20px}.module-error{color:#b42318!important}.module-back{white-space:nowrap;padding:10px 13px}
 @media(min-width:600px){.module-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+
+/* Phase 2: date filters and printable reports */
+.date-filter-row { align-items: end; flex-wrap: wrap; gap: 10px; }
+.date-filter-row label { display: flex; flex: 1 1 125px; flex-direction: column; gap: 5px; color: var(--mk-muted, #68736b); font-size: 12px; font-weight: 600; }
+.date-filter-row input[type="date"] { width: 100%; min-width: 0; padding: 10px 9px; border: 1px solid #e1e9e2; border-radius: 10px; background: #fff; color: inherit; font: inherit; }
+.report-range-grid { margin-top: 12px; }
+#exportFilteredCsvBtn { flex: 1 1 100%; }
+@media print {
+  body { background: #fff !important; }
+  .app-topbar, .bottom-nav, .fab-btn, #screen-home, #screen-history, #screen-settings, .report-tools-card button, .report-tools-card input { display: none !important; }
+  #screen-analytics { display: block !important; padding: 0 !important; }
+  #screen-analytics .white-card, #screen-analytics .mini-card { break-inside: avoid; box-shadow: none !important; border: 1px solid #ddd !important; }
+  #coreFinanceSnapshot { display: block !important; }
+}
