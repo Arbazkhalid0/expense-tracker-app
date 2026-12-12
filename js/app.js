@@ -16,7 +16,11 @@
     timeFilter: "ALL",
     categoryFilter: "ALL",
     typeFilter: "ALL",
-    searchQuery: ""
+    searchQuery: "",
+    historyFromDate: "",
+    historyToDate: "",
+    reportFromDate: "",
+    reportToDate: ""
   };
 
   const sheetBackdrop = document.getElementById("entrySheetBackdrop");
@@ -196,10 +200,10 @@
       }
 
       if (state.timeFilter === "MONTH") {
-        if (!item.date.startsWith(todayStr.slice(0, 7))) {
-          return false;
-        }
+        if (!item.date.startsWith(todayStr.slice(0, 7))) return false;
       }
+      if (state.historyFromDate && item.date < state.historyFromDate) return false;
+      if (state.historyToDate && item.date > state.historyToDate) return false;
 
       if (q) {
         const matchTitle = item.title.toLowerCase().includes(q);
@@ -274,7 +278,9 @@
 
     AppUI.renderAnalytics(
       state.expenses,
-      state.categories
+      state.categories,
+      state.reportFromDate,
+      state.reportToDate
     );
 
     CategoryRings.render(
@@ -483,6 +489,9 @@
           document.getElementById("historyTypeFilter").value = "ALL";
 
           state.searchQuery = "";
+          state.historyFromDate = ""; state.historyToDate = "";
+          document.getElementById("historyFromDate").value = "";
+          document.getElementById("historyToDate").value = "";
 
           document.getElementById("historySearchInput").value = "";
 
@@ -758,6 +767,11 @@
 
         btn.classList.add("active");
         state.timeFilter = btn.dataset.time;
+        if (state.timeFilter !== "ALL") {
+          state.historyFromDate = ""; state.historyToDate = "";
+          document.getElementById("historyFromDate").value = "";
+          document.getElementById("historyToDate").value = "";
+        }
 
         AppUI.renderHistory(
           getFilteredRecords(),
@@ -766,6 +780,46 @@
         );
       });
     });
+
+  ["historyFromDate", "historyToDate"].forEach((id) => {
+    document.getElementById(id).addEventListener("change", (e) => {
+      state[id === "historyFromDate" ? "historyFromDate" : "historyToDate"] = e.target.value;
+      if (state.historyFromDate && state.historyToDate && state.historyFromDate > state.historyToDate) {
+        showToast("From date cannot be after To date");
+        e.target.value = "";
+        state[id === "historyFromDate" ? "historyFromDate" : "historyToDate"] = "";
+      }
+      state.timeFilter = "ALL";
+      document.querySelectorAll("#timeFilterGroup .pill-btn").forEach((b) => b.classList.toggle("active", b.dataset.time === "ALL"));
+      AppUI.renderHistory(getFilteredRecords(), handleEdit, handleDelete);
+    });
+  });
+
+  document.getElementById("historyDateClearBtn").addEventListener("click", () => {
+    state.historyFromDate = ""; state.historyToDate = "";
+    document.getElementById("historyFromDate").value = "";
+    document.getElementById("historyToDate").value = "";
+    AppUI.renderHistory(getFilteredRecords(), handleEdit, handleDelete);
+  });
+
+  document.getElementById("exportFilteredCsvBtn").addEventListener("click", () => {
+    const rows = getFilteredRecords();
+    if (!rows.length) { showToast("No matching records to export"); return; }
+    AppStorage.exportCSV(rows);
+    showToast("Filtered CSV exported");
+  });
+
+  ["reportFromDate", "reportToDate"].forEach((id) => {
+    document.getElementById(id).addEventListener("change", (e) => {
+      state[id] = e.target.value;
+      if (state.reportFromDate && state.reportToDate && state.reportFromDate > state.reportToDate) {
+        showToast("From date cannot be after To date");
+        state[id] = ""; e.target.value = "";
+      }
+      refreshApp();
+    });
+  });
+  document.getElementById("printReportBtn").addEventListener("click", () => window.print());
 
   /* Settings */
 
