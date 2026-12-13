@@ -1393,3 +1393,59 @@ body {
 .mk-auth-status.is-error { color:#b42318; }
 .mk-auth-note { margin:15px 0 0; color:#77847d; font-size:11px; line-height:1.5; }
 #mkAuthSignOut { margin-top:10px; }
+
+
+/* Phase 3A — Supabase account dialog */
+.mk-account-btn { white-space: nowrap; }
+.mk-auth-backdrop[hidden] { display: none !important; }
+.mk-auth-backdrop { position: fixed; inset: 0; z-index: 10050; display: grid; place-items: center; padding: 18px; background: rgba(9,28,20,.58); backdrop-filter: blur(5px); }
+.mk-auth-panel { width: min(100%, 440px); max-height: min(88vh, 760px); overflow: auto; padding: 22px; border-radius: 24px; background: #fff; box-shadow: 0 24px 80px rgba(0,0,0,.24); }
+.mk-auth-head { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; margin-bottom:14px; }
+.mk-auth-head h2 { margin:0; color:#174b3a; font-size:21px; }
+.mk-auth-head p { margin:6px 0 0; color:#718078; font-size:12px; }
+.mk-auth-field { display:grid; gap:6px; margin:13px 0; color:#42534a; font-size:12px; font-weight:700; }
+.mk-auth-field input { width:100%; min-height:45px; padding:11px 12px; border:1px solid #dce7df; border-radius:12px; font:inherit; font-weight:500; }
+.mk-auth-links { display:flex; justify-content:space-between; gap:10px; margin-top:13px; }
+.mk-auth-links button { border:0; padding:5px 0; background:none; color:#236b50; font-size:12px; font-weight:700; }
+.mk-auth-status { min-height:18px; margin:8px 0; color:#236b50; font-size:12px; }
+.mk-auth-status.is-error { color:#b42318; }
+.mk-auth-note { margin:15px 0 0; color:#77847d; font-size:11px; line-height:1.5; }
+#mkAuthSignOut { margin-top:10px; }
+
+/* Phase 3B account and profile screen */
+.mk-account-panel { width:min(100%,520px); }
+.mk-account-panel .mk-auth-field input { box-sizing:border-box; }
+.mk-profile-top { display:flex; align-items:center; gap:14px; padding:12px 0 20px; border-bottom:1px solid #e7eee9; margin-bottom:14px; }
+.mk-profile-top img,.mk-profile-initials { width:68px; height:68px; border-radius:50%; object-fit:cover; border:2px solid #dcebe1; }
+.mk-profile-initials { display:grid; place-items:center; background:#eaf5ed; color:#236b50; font-size:24px; font-weight:800; }
+.mk-profile-top img[hidden],.mk-profile-initials[hidden] { display:none; }
+.mk-profile-who h3 { margin:0 0 5px; color:#174b3a; font-size:17px; }
+.mk-profile-who p { margin:0; color:#718078; font-size:12px; overflow-wrap:anywhere; }
+.mk-password-form { margin-top:20px; padding-top:16px; border-top:1px solid #e7eee9; }
+.mk-password-form h3 { margin:0; color:#174b3a; font-size:15px; }
+#mkProfileView[hidden],#mkAuthView[hidden] { display:none !important; }
+
+
+/* Phase 3B.1 — accessibility, responsive profile and interaction states */
+.mk-auth-panel { overscroll-behavior: contain; }
+.mk-auth-panel button:focus-visible, .mk-auth-panel input:focus-visible { outline: 3px solid rgba(35,107,80,.28); outline-offset: 2px; }
+.mk-auth-panel button[disabled] { opacity: .58; cursor: wait; }
+.mk-auth-status.is-success { color: #17634a; }
+.mk-auth-status.is-error { color: #b42318; }
+.mk-auth-field input[type="file"] { padding: 9px; background: #fbfdfb; }
+.mk-profile-top { min-width: 0; }
+.mk-profile-who { min-width: 0; }
+.mk-profile-who h3, .mk-profile-who p { overflow-wrap: anywhere; }
+.mk-password-form { display: grid; gap: 4px; }
+.mk-password-form h3 { margin-bottom: 4px; }
+#mkProfileForm, #mkPasswordForm { min-width: 0; }
+@media (max-width: 420px) {
+  .mk-auth-backdrop { padding: 8px; align-items: end; }
+  .mk-auth-panel { width: 100%; max-height: 92dvh; border-radius: 22px 22px 14px 14px; padding: 18px; }
+  .mk-auth-head h2 { font-size: 19px; }
+  .mk-profile-top img, .mk-profile-initials { width: 58px; height: 58px; flex: 0 0 58px; }
+  .mk-auth-links { align-items: flex-start; flex-direction: column; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mk-auth-backdrop, .mk-auth-panel { scroll-behavior: auto; animation: none !important; transition: none !important; }
+}
