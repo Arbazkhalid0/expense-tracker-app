@@ -48,12 +48,29 @@
 
   let toastTimer = null;
 
-  function showToast(msg) {
+  function showToast(msg, actionLabel = "", onAction = null) {
     if (!toastEl) return;
-    toastEl.textContent = msg;
+    toastEl.replaceChildren();
+    const message = document.createElement("span");
+    message.textContent = msg;
+    toastEl.appendChild(message);
+
+    if (actionLabel && typeof onAction === "function") {
+      const action = document.createElement("button");
+      action.type = "button";
+      action.className = "toast-undo";
+      action.textContent = actionLabel;
+      action.addEventListener("click", () => {
+        clearTimeout(toastTimer);
+        toastEl.classList.add("hidden");
+        onAction();
+      }, { once: true });
+      toastEl.appendChild(action);
+    }
+
     toastEl.classList.remove("hidden");
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => toastEl.classList.add("hidden"), 2300);
+    toastTimer = setTimeout(() => toastEl.classList.add("hidden"), actionLabel ? 7000 : 2300);
   }
 
   function updateKhataHeaderTitle() {
@@ -228,24 +245,36 @@
   }
 
   function handleDelete(id) {
+    const record = state.expenses.find((item) => item.id === id);
+    if (!record) return;
+
+    const confirmed = window.confirm(
+      `Are you sure you want to delete "${record.title}"?\n\nThis record will be removed from this Khata. You can undo this for 7 seconds.`
+    );
+    if (!confirmed) return;
+
     const previous = state.expenses;
+    state.expenses = previous.filter((item) => item.id !== id);
 
-    state.expenses = state.expenses.filter((x) => x.id !== id);
-
-    if (
-      !AppStorage.saveData(
-        state.expenses,
-        state.budget,
-        state.categories
-      )
-    ) {
+    if (!AppStorage.saveData(state.expenses, state.budget, state.categories)) {
       state.expenses = previous;
       showToast("Could not delete record. Existing data was kept.");
       return;
     }
 
     refreshApp();
-    showToast("Record deleted");
+    showToast("Record deleted", "Undo", () => {
+      if (state.expenses.some((item) => item.id === record.id)) return;
+      const beforeUndo = state.expenses;
+      state.expenses = [...state.expenses, record];
+      if (!AppStorage.saveData(state.expenses, state.budget, state.categories)) {
+        state.expenses = beforeUndo;
+        showToast("Undo failed. The saved data was kept.");
+        return;
+      }
+      refreshApp();
+      showToast("Record restored");
+    });
   }
 
   function refreshApp() {
@@ -1068,13 +1097,39 @@
     }
   }
 
+  function reloadForAccountWorkspace() {
+    if (!appBooted || !window.AppCoreReady) return;
+    try {
+      const saved = AppStorage.loadData();
+      state.expenses = saved.expenses;
+      state.budget = saved.budget;
+      state.categories = saved.categories;
+      refreshApp();
+    } catch (error) {
+      console.error("My Khata: active Khata could not be refreshed after account change.", error);
+      showToast("Could not refresh this Khata. Please reload the app.");
+    }
+  }
+
+  window.addEventListener("mykhata:account-session-ready", reloadForAccountWorkspace);
+  window.addEventListener("mykhata:account-session-ended", reloadForAccountWorkspace);
+
+  function bootAfterAccountRestore() {
+    const ready = window.AppAuthSessionReady;
+    if (ready && typeof ready.then === "function") {
+      ready.then(() => bootApp()).catch(() => bootApp());
+    } else {
+      bootApp();
+    }
+  }
+
   if (window.AppCoreReady) {
-    bootApp();
+    bootAfterAccountRestore();
   } else {
     // Wait for Core System to become ready.
     window.addEventListener(
       "mykhata:core-ready",
-      () => bootApp(),
+      bootAfterAccountRestore,
       { once: true }
     );
 
