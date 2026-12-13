@@ -25,7 +25,7 @@
     },
 
     AUTH: {
-      ENABLED: false,
+      ENABLED: true,
       SESSION_KEY: "mykhata_session",
       USER_KEY: "mykhata_user"
     },
@@ -58,7 +58,7 @@
     },
 
     SYNC: {
-      ENABLED: false,
+      ENABLED: true,
       OFFLINE_FIRST: true,
       AUTO_SYNC: true
     }
