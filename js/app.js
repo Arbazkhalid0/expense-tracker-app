@@ -43,8 +43,8 @@
   const calcDisplay = document.getElementById("calcDisplay");
   let calcExpr = "";
 
-  const tenDotsBackdrop = document.getElementById("tenDotsBackdrop");
-  const tenDotsList = document.getElementById("tenDotsList");
+  const overflowBackdrop = document.getElementById("overflowBackdrop");
+  const overflowMenuList = document.getElementById("overflowMenuList");
 
   let toastTimer = null;
 
@@ -402,10 +402,34 @@
       amountInput.value = String(num);
     });
 
-  /* 10 Dots Menu Logic */
+  /* Three-dot More Options Drawer */
 
-  function buildTenDotsMenu() {
+  function buildOverflowMenu() {
     const actions = [
+      {
+        title: "Account & Profile",
+        run: () => document.getElementById("myKhataAccountBtn")?.click()
+      },
+      {
+        title: "Home / Khata Dashboard",
+        run: () => switchScreen("home")
+      },
+      {
+        title: "Settings & Preferences",
+        run: () => switchScreen("settings")
+      },
+      ...[
+        ["accounts", "Accounts"], ["loans", "Loans / Udhaar"],
+        ["savings", "Savings"], ["transfers", "Transfers"],
+        ["credit", "Shop Udhaar"], ["members", "Members"]
+      ].map(([moduleId, label]) => ({
+        title: label,
+        run: () => {
+          const tile = document.querySelector(`[data-module="${moduleId}"]`);
+          if (tile) tile.click();
+          else showToast("This section is not available yet.");
+        }
+      })),
       {
         title: "Quick Add Income",
         run: () => openEntrySheet("Income", null, "income")
@@ -544,9 +568,9 @@
       }
     ];
 
-    tenDotsList.innerHTML = "";
+    overflowMenuList.innerHTML = "";
 
-    actions.forEach((act, idx) => {
+    actions.forEach((act) => {
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "dot-action-item";
@@ -554,47 +578,44 @@
       const left = document.createElement("span");
       left.className = "dot-action-left";
 
-      const num = document.createElement("span");
-      num.className = "dot-num";
-      num.textContent = String(idx + 1);
+      const marker = document.createElement("span");
+      marker.className = "dot-menu-marker";
+      marker.setAttribute("aria-hidden", "true");
+      marker.textContent = "›";
 
       const label = document.createElement("span");
       label.textContent = act.title;
 
-      left.append(num, label);
+      left.append(marker, label);
 
-      const arrow = document.createElement("span");
-      arrow.className = "dot-arrow";
-      arrow.textContent = "›";
-
-      btn.append(left, arrow);
+      btn.append(left);
 
       btn.addEventListener("click", () => {
-        tenDotsBackdrop.classList.add("hidden");
+        closeOverflowMenu();
         act.run();
       });
 
-      tenDotsList.appendChild(btn);
+      overflowMenuList.appendChild(btn);
     });
   }
 
-  document
-    .getElementById("tenDotsBtn")
-    .addEventListener("click", () => {
-      buildTenDotsMenu();
-      tenDotsBackdrop.classList.remove("hidden");
-    });
+  function closeOverflowMenu() {
+    overflowBackdrop.classList.add("hidden");
+    document.getElementById("moreMenuBtn").setAttribute("aria-expanded", "false");
+  }
 
-  document
-    .getElementById("closeTenDotsBtn")
-    .addEventListener("click", () => {
-      tenDotsBackdrop.classList.add("hidden");
-    });
+  document.getElementById("moreMenuBtn").addEventListener("click", () => {
+    buildOverflowMenu();
+    overflowBackdrop.classList.remove("hidden");
+    document.getElementById("moreMenuBtn").setAttribute("aria-expanded", "true");
+  });
 
-  tenDotsBackdrop.addEventListener("click", (e) => {
-    if (e.target === tenDotsBackdrop) {
-      tenDotsBackdrop.classList.add("hidden");
-    }
+  document.getElementById("closeOverflowBtn").addEventListener("click", closeOverflowMenu);
+  overflowBackdrop.addEventListener("click", (e) => {
+    if (e.target === overflowBackdrop) closeOverflowMenu();
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && !overflowBackdrop.classList.contains("hidden")) closeOverflowMenu();
   });
 
   /* Navigation & Sheet */
