@@ -1,145 +1,45 @@
-/* =========================================
-   MY KHATA — AUTHENTICATION SERVICE
-   ========================================= */
-
+/* My Khata — validated Supabase account actions. Local finance identity is intentionally separate. */
 (function () {
   "use strict";
 
-  function normalizeEmail(email) {
-    if (typeof email !== "string") {
-      return "";
-    }
-
-    return email.trim().toLowerCase();
-  }
-
-  function validateCredentials(email, password) {
-    const normalizedEmail = normalizeEmail(email);
+  function normalizeEmail(value) { return typeof value === "string" ? value.trim().toLowerCase() : ""; }
+  function validateCredentials(email, password, minimumPasswordLength) {
     const errors = [];
-
-    if (
-      !normalizedEmail ||
-      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)
-    ) {
-      errors.push("Enter a valid email address.");
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizeEmail(email))) errors.push("Enter a valid email address.");
+    const minimum = Number.isInteger(minimumPasswordLength) ? minimumPasswordLength : 1;
+    if (typeof password !== "string" || password.length < minimum) {
+      errors.push(minimum > 1 ? "Password must contain at least " + minimum + " characters." : "Enter your password.");
     }
-
-    if (
-      typeof password !== "string" ||
-      password.length < 8
-    ) {
-      errors.push("Password must contain at least 8 characters.");
-    }
-
-    return {
-      valid: errors.length === 0,
-      errors: errors
-    };
+    return { valid: errors.length === 0, errors };
   }
-
-  function isBackendAvailable() {
-    return Boolean(
-      window.AppAuthProvider &&
-      typeof window.AppAuthProvider.signUp === "function" &&
-      typeof window.AppAuthProvider.signIn === "function" &&
-      typeof window.AppAuthProvider.signOut === "function"
-    );
+  function provider() {
+    if (!window.AppAuthProvider) throw new Error("Account service is unavailable. Refresh the page and try again.");
+    return window.AppAuthProvider;
   }
-
   async function signUp(details) {
-    if (!isBackendAvailable()) {
-      throw new Error(
-        "Account registration is not available yet. Backend setup is required."
-      );
-    }
-
-    details = details || {};
-
-    const name = String(details.name || "").trim();
-    const email = normalizeEmail(details.email);
-    const password = details.password;
-
-    if (!name) {
-      throw new Error("Name is required.");
-    }
-
-    const validation = validateCredentials(
-      email,
-      password
-    );
-
-    if (!validation.valid) {
-      throw new Error(validation.errors.join(" "));
-    }
-
-    const result = await window.AppAuthProvider.signUp({
-      name: name,
-      email: email,
-      password: password
-    });
-
-    if (!result || !result.user) {
-      throw new Error("Registration could not be completed.");
-    }
-
-    return result;
+    const name = String(details && details.name || "").trim();
+    const email = normalizeEmail(details && details.email);
+    if (name.length < 2 || name.length > 80) throw new Error("Name must be between 2 and 80 characters.");
+    const check = validateCredentials(email, details && details.password, 10);
+    if (!check.valid) throw new Error(check.errors.join(" "));
+    return provider().signUp({ name, email, password: details.password });
   }
-
   async function signIn(email, password) {
-    if (!isBackendAvailable()) {
-      throw new Error(
-        "Login is not available yet. Backend setup is required."
-      );
-    }
-
-    const normalizedEmail = normalizeEmail(email);
-
-    const validation = validateCredentials(
-      normalizedEmail,
-      password
-    );
-
-    if (!validation.valid) {
-      throw new Error(validation.errors.join(" "));
-    }
-
-    const result = await window.AppAuthProvider.signIn({
-      email: normalizedEmail,
-      password: password
-    });
-
-    if (!result || !result.user) {
-      throw new Error("Login failed.");
-    }
-
-    return result;
+    const normalized = normalizeEmail(email);
+    const check = validateCredentials(normalized, password, 1);
+    if (!check.valid) throw new Error(check.errors.join(" "));
+    return provider().signIn({ email: normalized, password });
   }
-
-  async function signOut() {
-    if (!isBackendAvailable()) {
-      throw new Error(
-        "Authentication provider is not connected."
-      );
-    }
-
-    await window.AppAuthProvider.signOut();
-
-    AppSession.end();
-
-    return true;
-  }
-
-  function getCurrentUser() {
-    return AppSession.getCurrentUser();
-  }
+  async function signOut() { await provider().signOut(); return true; }
+  async function getAccountUser() { const session = await provider().getSession(); return session && session.user || null; }
 
   window.AppAuth = Object.freeze({
-    signUp: signUp,
-    signIn: signIn,
-    signOut: signOut,
-    getCurrentUser: getCurrentUser,
-    validateCredentials: validateCredentials,
-    isBackendAvailable: isBackendAvailable
+    signUp,
+    signIn,
+    signOut,
+    getAccountUser,
+    // Kept for backwards compatibility; this is the on-device finance identity, not Supabase identity.
+    getCurrentUser: () => window.AppSession && window.AppSession.getCurrentUser ? window.AppSession.getCurrentUser() : null,
+    validateCredentials
   });
-
 })();
