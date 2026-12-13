@@ -166,6 +166,12 @@
     }
   }
 
+  // Expose the local/offline bootstrap so a Supabase sign-out can return to a
+  // separate guest workspace without deleting or exposing the signed-in user's records.
+  window.AppBootstrap = Object.freeze({
+    ensureLocalSessionAndKhata: ensureLocalSessionAndKhata
+  });
+
   startCoreSystem();
 
 })();
