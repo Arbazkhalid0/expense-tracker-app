@@ -968,6 +968,27 @@ body {
   font-size: 0.78rem;
   z-index: 70;
 }
+.toast {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  max-width: calc(100vw - 28px);
+}
+.toast-undo {
+  border: 0;
+  border-radius: 999px;
+  padding: 4px 10px;
+  background: #ffffff;
+  color: #111827;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.toast-undo:focus-visible {
+  outline: 2px solid #93c5fd;
+  outline-offset: 2px;
+}
 /* Category Rings Card */
 .rings-card {
   background-color: #ffffff;
