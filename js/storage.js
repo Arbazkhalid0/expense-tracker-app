@@ -146,7 +146,11 @@ const AppStorage = (() => {
   function loadFromCoreIfEmpty(khataId) {
     if (!khataId || !window.AppRepositories || !window.AppUtils) return null;
     const txRepo = AppRepositories.forKhata("transactions", khataId);
-    const coreTx = txRepo.findAll();
+    // Never import every Core transaction into the legacy expense screen.
+    // Only rows explicitly owned by this screen are part of this collection.
+    const coreTx = txRepo.findAll().filter((tx) =>
+      tx && tx.metadata && (tx.metadata.source === "legacy-expense-ui" || tx.metadata.legacyId)
+    );
     if (!Array.isArray(coreTx) || coreTx.length === 0) return null;
 
     return normalizeRecords(coreTx.map((tx) => ({
@@ -160,6 +164,11 @@ const AppStorage = (() => {
     })));
   }
 
+  function getCoreInitializedKey(khataId) {
+    const safeId = String(khataId || "default").replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 100);
+    return `mykhata_${safeId}_core_expenses_initialized_v1`;
+  }
+
   function loadData() {
     try {
       const keys = getStorageKeys();
@@ -168,30 +177,39 @@ const AppStorage = (() => {
       const rawExpenses = JSON.parse(storedExpenses || "[]");
       const rawBudget = Number(localStorage.getItem(keys.BUDGET) || 0);
       const rawCats = JSON.parse(localStorage.getItem(keys.CATEGORIES) || "null");
-
       let expenses = normalizeRecords(rawExpenses);
       const budget = Number.isFinite(rawBudget) && rawBudget >= 0 ? rawBudget : 0;
       const categories = normalizeCategories(rawCats);
-
       const khataId = getActiveKhataId();
-      // An explicitly stored empty array means the user deleted every record.
-      // Only import from the Core database when this Khata has never had a
-      // legacy expense list initialized; otherwise deleted records reappear.
-      if (storedExpenses === null && khataId) {
-        const fromCore = loadFromCoreIfEmpty(khataId);
-        if (fromCore && fromCore.length > 0) {
-          expenses = fromCore;
+
+      if (khataId && window.AppRepositories && window.AppUtils) {
+        const initializedKey = getCoreInitializedKey(khataId);
+        const initialized = localStorage.getItem(initializedKey) === "1";
+        const coreRecords = loadFromCoreIfEmpty(khataId);
+
+        if (initialized) {
+          // Core is the source of truth after the first successful migration.
+          expenses = coreRecords || [];
           localStorage.setItem(keys.EXPENSES, JSON.stringify(expenses));
+        } else if (storedExpenses !== null) {
+          // One-time migration from the old local list into Core. An explicit
+          // [] is meaningful and must not trigger a resurrection from Core.
+          if (!syncToCoreDatabase(expenses, budget, categories)) {
+            throw new Error("Could not migrate saved records into Core Database.");
+          }
+          localStorage.setItem(initializedKey, "1");
+          expenses = loadFromCoreIfEmpty(khataId) || [];
+          localStorage.setItem(keys.EXPENSES, JSON.stringify(expenses));
+        } else {
+          // No old local list exists: adopt only records tagged as belonging
+          // to this screen, then persist the initialized state (even if empty).
+          expenses = coreRecords || [];
+          localStorage.setItem(keys.EXPENSES, JSON.stringify(expenses));
+          localStorage.setItem(initializedKey, "1");
         }
-      } else if (expenses.length > 0 && khataId) {
-        syncToCoreDatabase(expenses, budget, categories);
       }
 
-      return {
-        expenses,
-        budget,
-        categories
-      };
+      return { expenses, budget, categories };
     } catch (error) {
       console.error("My Khata: saved data could not be read safely.", error);
       return { expenses: [], budget: 0, categories: [...DEFAULT_CATEGORIES] };
@@ -225,8 +243,22 @@ const AppStorage = (() => {
         });
         throw writeError;
       }
-      if (!syncToCoreDatabase(safeExpenses, safeBudget, safeCategories)) {
-        console.warn("Local data saved, but core database synchronization needs attention.");
+      const khataId = getActiveKhataId();
+      if (khataId && window.AppRepositories && window.AppUtils) {
+        if (!syncToCoreDatabase(safeExpenses, safeBudget, safeCategories)) {
+          // Roll local values back: never report a successful save when Core,
+          // the canonical transaction store, did not accept the change.
+          [keys.EXPENSES, keys.BUDGET, keys.CATEGORIES].forEach((key, index) => {
+            const value = [previous.expenses, previous.budget, previous.categories][index];
+            if (value === null) localStorage.removeItem(key);
+            else localStorage.setItem(key, value);
+          });
+          return false;
+        }
+        localStorage.setItem(getCoreInitializedKey(khataId), "1");
+      } else {
+        // Local-only fallback is used only when Core is genuinely unavailable.
+        if (!syncToCoreDatabase(safeExpenses, safeBudget, safeCategories)) return false;
       }
       return true;
     } catch (error) {
