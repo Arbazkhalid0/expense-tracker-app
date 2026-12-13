@@ -97,7 +97,7 @@
       description: data.description || "",
       notes: data.notes || "",
       relatedRecordId: data.relatedRecordId || null,
-      metadata: {},
+      metadata: AppUtils.isObject(data.metadata) ? AppUtils.clone(data.metadata) : {},
       version: 1
     });
   }
