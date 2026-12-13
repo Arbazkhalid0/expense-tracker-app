@@ -70,7 +70,7 @@
     const savePassword = make("button", { type: "submit", class: "secondary-btn full-btn" }, "Update password");
     passwordForm.append(newPassword.wrap, confirmPassword.wrap, savePassword);
 
-    const localNote = make("p", { class: "mk-auth-note" }, "Your existing financial records remain on this device. Signing in does not move, delete or share them. Cloud sync and member invitations require a separate secure migration.");
+    const localNote = make("p", { class: "mk-auth-note" }, "Your financial records stay on this device. Signing in links this account to your existing local finance profile; it does not upload or share financial records. Cloud sync and member invitations are not enabled yet.");
     const signOut = make("button", { type: "button", class: "secondary-btn full-btn", id: "mkAuthSignOut" }, "Sign out");
     profileView.append(profileTop, profileForm, passwordForm, signOut, localNote);
     panel.append(header, status, authView, profileView);
@@ -202,12 +202,13 @@
             setMode("signin");
             emailField.input.value = result.user?.email || emailField.input.value;
             setMessage("Account created. Confirm your email using the link we sent, then sign in.");
-          } else if (result.user) await showProfile(result.user);
+          } else if (result.user) { await window.AppAuth.activateAccount(result.user); await showProfile(result.user); }
         } else if (mode === "reset") {
           await window.AppAuthProvider.resetPassword(emailField.input.value);
           setMessage("If this email belongs to an account, a password reset link has been sent.");
         } else {
           const result = await window.AppAuth.signIn(emailField.input.value, passField.input.value);
+          await window.AppAuth.activateAccount(result.user);
           await showProfile(result.user);
           passField.input.value = "";
         }
@@ -224,6 +225,7 @@
         let photoUrl = avatar.hidden ? null : avatar.src;
         if (selected) photoUrl = await window.AppAuthProvider.uploadAvatar(currentUser, selected);
         const profile = await window.AppAuthProvider.updateProfile(currentUser, { full_name: displayName.input.value, avatar_url: photoUrl });
+        window.AppAuth.syncLocalProfile(currentUser, profile);
         $("mkProfileName").textContent = profile.full_name;
         initials.textContent = profile.full_name.trim().charAt(0).toUpperCase() || "M";
         avatar.hidden = !profile.avatar_url;
