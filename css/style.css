@@ -103,19 +103,8 @@ body {
   cursor: pointer;
 }
 
-.dots-grid-icon {
-  display: grid;
-  grid-template-columns: repeat(3, 4px);
-  gap: 3px;
-}
-
-.dots-grid-icon i {
-  display: block;
-  width: 4px;
-  height: 4px;
-  border-radius: 50%;
-  background-color: #111827;
-}
+.more-dots-icon { display: flex; flex-direction: column; align-items: center; gap: 3px; }
+.more-dots-icon i { display: block; width: 4px; height: 4px; border-radius: 50%; background: #111827; }
 
 /* Screens */
 .screens-wrapper {
@@ -835,7 +824,7 @@ body {
   gap: 10px;
 }
 
-/* Modals (Calculator & 10 Dots) */
+/* Modals and drawers */
 .modal-backdrop {
   position: fixed;
   inset: 0;
@@ -913,6 +902,27 @@ body {
   gap: 8px;
   margin-top: 8px;
 }
+.overflow-backdrop {
+  position: fixed; inset: 0; z-index: 90;
+  display: flex; justify-content: flex-end;
+  background: rgba(10, 25, 18, .48);
+  backdrop-filter: blur(4px);
+}
+.overflow-drawer {
+  width: min(88vw, 370px); height: 100%;
+  background: #fbfcf9; color: var(--mk-ink);
+  box-shadow: -18px 0 48px rgba(10, 35, 24, .22);
+  padding: max(18px, env(safe-area-inset-top)) 17px max(20px, env(safe-area-inset-bottom));
+  overflow-y: auto; animation: overflowSlideIn .2s ease-out;
+}
+.overflow-drawer-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 16px; border-bottom: 1px solid var(--mk-line); }
+.overflow-drawer-head h3 { margin: 0 0 4px; font-size: 1.08rem; font-weight: 800; }
+.overflow-drawer .dots-feature-list { margin-top: 15px; gap: 9px; }
+.overflow-drawer .dot-action-item { min-height: 48px; background: #fff; border-color: var(--mk-line); border-radius: 13px; padding: 11px 13px; color: var(--mk-ink); font-size: .86rem; font-weight: 650; }
+.dot-action-left { display: flex; align-items: center; gap: 10px; }
+.dot-menu-marker { display: inline-grid; place-items: center; width: 25px; height: 25px; flex: 0 0 25px; border-radius: 8px; background: #edf5ef; color: var(--mk-green); font-size: 1.1rem; font-weight: 800; }
+@keyframes overflowSlideIn { from { transform: translateX(24px); opacity: .7; } to { transform: translateX(0); opacity: 1; } }
+
 
 .dot-action-item {
   width: 100%;
@@ -936,24 +946,6 @@ body {
   font-size: 0.82rem;
   font-weight: 600;
   color: #111827;
-}
-
-.dot-num {
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  background-color: #eff6ff;
-  color: #1d4ed8;
-  font-size: 0.7rem;
-  font-weight: 700;
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
-}
-
-.dot-arrow {
-  font-size: 0.8rem;
-  color: #6b7280;
 }
 
 .toast {
@@ -1248,7 +1240,7 @@ body {
   padding: 8px 12px; font-size: .72rem;
 }
 .dots-btn { background: #fff; border: 1px solid var(--mk-line); border-radius: 12px; }
-.dots-grid-icon i { background: var(--mk-green); }
+.more-dots-icon i { background: var(--mk-green); }
 .screens-wrapper { padding: 17px 17px 104px; }
 .screen { gap: 21px; }
 .hero-card {
