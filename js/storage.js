@@ -164,7 +164,8 @@ const AppStorage = (() => {
     try {
       const keys = getStorageKeys();
       migrateLegacyStorage(keys);
-      const rawExpenses = JSON.parse(localStorage.getItem(keys.EXPENSES) || "[]");
+      const storedExpenses = localStorage.getItem(keys.EXPENSES);
+      const rawExpenses = JSON.parse(storedExpenses || "[]");
       const rawBudget = Number(localStorage.getItem(keys.BUDGET) || 0);
       const rawCats = JSON.parse(localStorage.getItem(keys.CATEGORIES) || "null");
 
@@ -173,7 +174,10 @@ const AppStorage = (() => {
       const categories = normalizeCategories(rawCats);
 
       const khataId = getActiveKhataId();
-      if (expenses.length === 0 && khataId) {
+      // An explicitly stored empty array means the user deleted every record.
+      // Only import from the Core database when this Khata has never had a
+      // legacy expense list initialized; otherwise deleted records reappear.
+      if (storedExpenses === null && khataId) {
         const fromCore = loadFromCoreIfEmpty(khataId);
         if (fromCore && fromCore.length > 0) {
           expenses = fromCore;
