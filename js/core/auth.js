@@ -32,12 +32,21 @@
   }
   async function signOut() { await provider().signOut(); return true; }
   async function getAccountUser() { const session = await provider().getSession(); return session && session.user || null; }
+  async function activateAccount(user) {
+    if (!window.AppAuthSessionBridge) throw new Error("Account session integration is not ready. Refresh the page.");
+    return window.AppAuthSessionBridge.activate(user);
+  }
+  function syncLocalProfile(user, profile) {
+    return !!(window.AppAuthSessionBridge && window.AppAuthSessionBridge.syncProfile(user, profile));
+  }
 
   window.AppAuth = Object.freeze({
     signUp,
     signIn,
     signOut,
     getAccountUser,
+    activateAccount,
+    syncLocalProfile,
     // Kept for backwards compatibility; this is the on-device finance identity, not Supabase identity.
     getCurrentUser: () => window.AppSession && window.AppSession.getCurrentUser ? window.AppSession.getCurrentUser() : null,
     validateCredentials
