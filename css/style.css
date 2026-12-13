@@ -1376,3 +1376,20 @@ body {
   #screen-analytics .white-card, #screen-analytics .mini-card { break-inside: avoid; box-shadow: none !important; border: 1px solid #ddd !important; }
   #coreFinanceSnapshot { display: block !important; }
 }
+
+/* Phase 3A — Supabase account dialog */
+.mk-account-btn { white-space: nowrap; }
+.mk-auth-backdrop[hidden] { display: none !important; }
+.mk-auth-backdrop { position: fixed; inset: 0; z-index: 10050; display: grid; place-items: center; padding: 18px; background: rgba(9,28,20,.58); backdrop-filter: blur(5px); }
+.mk-auth-panel { width: min(100%, 440px); max-height: min(88vh, 760px); overflow: auto; padding: 22px; border-radius: 24px; background: #fff; box-shadow: 0 24px 80px rgba(0,0,0,.24); }
+.mk-auth-head { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; margin-bottom:14px; }
+.mk-auth-head h2 { margin:0; color:#174b3a; font-size:21px; }
+.mk-auth-head p { margin:6px 0 0; color:#718078; font-size:12px; }
+.mk-auth-field { display:grid; gap:6px; margin:13px 0; color:#42534a; font-size:12px; font-weight:700; }
+.mk-auth-field input { width:100%; min-height:45px; padding:11px 12px; border:1px solid #dce7df; border-radius:12px; font:inherit; font-weight:500; }
+.mk-auth-links { display:flex; justify-content:space-between; gap:10px; margin-top:13px; }
+.mk-auth-links button { border:0; padding:5px 0; background:none; color:#236b50; font-size:12px; font-weight:700; }
+.mk-auth-status { min-height:18px; margin:8px 0; color:#236b50; font-size:12px; }
+.mk-auth-status.is-error { color:#b42318; }
+.mk-auth-note { margin:15px 0 0; color:#77847d; font-size:11px; line-height:1.5; }
+#mkAuthSignOut { margin-top:10px; }
