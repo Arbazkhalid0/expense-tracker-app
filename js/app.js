@@ -48,26 +48,24 @@
 
   let toastTimer = null;
 
-  function showToast(msg, actionLabel = "", onAction = null) {
+  function showToast(msg, actionLabel = "", actionCallback = null) {
     if (!toastEl) return;
     toastEl.replaceChildren();
     const message = document.createElement("span");
     message.textContent = msg;
     toastEl.appendChild(message);
-
-    if (actionLabel && typeof onAction === "function") {
+    if (actionLabel && typeof actionCallback === "function") {
       const action = document.createElement("button");
       action.type = "button";
-      action.className = "toast-undo";
+      action.className = "toast-action";
       action.textContent = actionLabel;
       action.addEventListener("click", () => {
         clearTimeout(toastTimer);
         toastEl.classList.add("hidden");
-        onAction();
+        actionCallback();
       }, { once: true });
       toastEl.appendChild(action);
     }
-
     toastEl.classList.remove("hidden");
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => toastEl.classList.add("hidden"), actionLabel ? 7000 : 2300);
@@ -249,7 +247,7 @@
     if (!record) return;
 
     const confirmed = window.confirm(
-      `Are you sure you want to delete "${record.title}"?\n\nThis record will be removed from this Khata. You can undo this for 7 seconds.`
+      `Are you sure you want to delete "${record.title}"?\n\nYou can undo this action for 7 seconds.`
     );
     if (!confirmed) return;
 
@@ -269,7 +267,7 @@
       state.expenses = [...state.expenses, record];
       if (!AppStorage.saveData(state.expenses, state.budget, state.categories)) {
         state.expenses = beforeUndo;
-        showToast("Undo failed. The saved data was kept.");
+        showToast("Undo failed. Existing data was kept.");
         return;
       }
       refreshApp();
@@ -1097,39 +1095,13 @@
     }
   }
 
-  function reloadForAccountWorkspace() {
-    if (!appBooted || !window.AppCoreReady) return;
-    try {
-      const saved = AppStorage.loadData();
-      state.expenses = saved.expenses;
-      state.budget = saved.budget;
-      state.categories = saved.categories;
-      refreshApp();
-    } catch (error) {
-      console.error("My Khata: active Khata could not be refreshed after account change.", error);
-      showToast("Could not refresh this Khata. Please reload the app.");
-    }
-  }
-
-  window.addEventListener("mykhata:account-session-ready", reloadForAccountWorkspace);
-  window.addEventListener("mykhata:account-session-ended", reloadForAccountWorkspace);
-
-  function bootAfterAccountRestore() {
-    const ready = window.AppAuthSessionReady;
-    if (ready && typeof ready.then === "function") {
-      ready.then(() => bootApp()).catch(() => bootApp());
-    } else {
-      bootApp();
-    }
-  }
-
   if (window.AppCoreReady) {
-    bootAfterAccountRestore();
+    bootApp();
   } else {
     // Wait for Core System to become ready.
     window.addEventListener(
       "mykhata:core-ready",
-      bootAfterAccountRestore,
+      () => bootApp(),
       { once: true }
     );
 
