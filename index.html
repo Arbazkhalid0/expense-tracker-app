@@ -25,13 +25,8 @@
         <button id="headerCalcBtn" class="icon-chip-btn" type="button" title="Calculator">
           🧮 Calc
         </button>
-        <button id="tenDotsBtn" class="dots-btn" type="button" title="10 Dots Features" aria-label="10 Dots Menu">
-          <span class="dots-grid-icon" aria-hidden="true">
-            <i></i><i></i><i></i>
-            <i></i><i></i><i></i>
-            <i></i><i></i>
-            <i></i><i></i>
-          </span>
+        <button id="moreMenuBtn" class="dots-btn" type="button" title="More options" aria-label="More options" aria-haspopup="dialog" aria-controls="overflowBackdrop">
+          <span class="more-dots-icon" aria-hidden="true"><i></i><i></i><i></i></span>
         </button>
       </div>
     </header>
@@ -348,18 +343,18 @@
     </div>
   </div>
 
-  <!-- ================= 10 DOTS FEATURES MODAL ================= -->
-  <div id="tenDotsBackdrop" class="modal-backdrop hidden">
-    <div class="modal-box" role="dialog" aria-modal="true">
-      <div class="sheet-head">
+  <!-- ================= THREE-DOT QUICK SETTINGS DRAWER ================= -->
+  <div id="overflowBackdrop" class="overflow-backdrop hidden">
+    <aside id="overflowDrawer" class="overflow-drawer" role="dialog" aria-modal="true" aria-labelledby="overflowTitle">
+      <div class="overflow-drawer-head">
         <div>
-          <h3>10 Dots • Extra Tools</h3>
-          <span class="modal-sub-label">10 quick actions inside one menu</span>
+          <h3 id="overflowTitle">More options</h3>
+          <span class="modal-sub-label">Tools, reports and settings</span>
         </div>
-        <button id="closeTenDotsBtn" class="close-x" type="button">✕</button>
+        <button id="closeOverflowBtn" class="close-x" type="button" aria-label="Close menu">✕</button>
       </div>
-      <div id="tenDotsList" class="dots-feature-list"></div>
-    </div>
+      <div id="overflowMenuList" class="dots-feature-list"></div>
+    </aside>
   </div>
 
   <div id="toast" class="toast hidden"></div>
