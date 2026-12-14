@@ -66,19 +66,7 @@
       activeContext = AppKhataContext.setActiveKhata(createdKhata.id);
     }
 
-    if (activeContext && activeContext.valid && window.AppAccountService) {
-      const accountRepo = AppRepositories.forKhata("accounts", activeContext.khataId);
-      const accounts = accountRepo.findAll({ isActive: true });
-      if (accounts.length === 0) {
-        AppAccountService.create({
-          name: "Cash",
-          type: "cash",
-          openingBalance: 0,
-          currency: activeContext.khata.currency || "PKR",
-          description: "Default cash account"
-        });
-      }
-    }
+
 
     return AppKhataContext.getContext();
   }
