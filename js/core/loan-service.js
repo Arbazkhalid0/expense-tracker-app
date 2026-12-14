@@ -130,6 +130,7 @@
       createdBy: context.user.id,
       direction: data.direction,
       personName: data.personName.trim(),
+      phone: data.phone || "",
       amountMinor: amountMinor,
       currency: account.currency,
       startDate: data.startDate || AppUtils.getToday(),
@@ -390,6 +391,10 @@
         throw new Error("Person name is required.");
       }
       safeChanges.personName = changes.personName.trim();
+    }
+
+    if (changes.phone !== undefined) {
+      safeChanges.phone = String(changes.phone || "").trim();
     }
 
     if (changes.dueDate !== undefined) {
