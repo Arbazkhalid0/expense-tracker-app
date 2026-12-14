@@ -24,10 +24,6 @@
       throw new Error("Enter a valid amount.");
     }
 
-    if (!AppUtils.isNonEmptyString(data.accountId)) {
-      throw new Error("Select a payment account.");
-    }
-
     if (!AppUtils.isValidDate(data.date || AppUtils.getToday())) {
       throw new Error("Invalid transaction date.");
     }
@@ -40,18 +36,7 @@
 
     validateTransactionData(data);
 
-    const accountRepository = AppRepositories.forKhata(
-      "accounts",
-      context.khataId
-    );
-
-    const account = accountRepository.findById(
-      data.accountId
-    );
-
-    if (!account || !account.isActive) {
-      throw new Error("Selected account is unavailable.");
-    }
+    const khataCurrency = context.khata.currency || AppConfig.DEFAULT_CURRENCY;
 
     const amountMinor = AppUtils.toMinorUnits(data.amount);
 
@@ -84,9 +69,9 @@
       createdBy: context.user.id,
       type: data.type,
       amountMinor: amountMinor,
-      currency: account.currency,
+      currency: khataCurrency,
       categoryId: data.categoryId || null,
-      accountId: data.accountId,
+      accountId: null,
       date: data.date || AppUtils.getToday(),
       title: data.title || "",
       description: data.description || "",
@@ -177,7 +162,6 @@
 
     const allowedFields = [
       "categoryId",
-      "accountId",
       "date",
       "title",
       "description",
@@ -225,19 +209,7 @@
       throw new Error("Invalid transaction date.");
     }
 
-    if (safeChanges.accountId !== undefined) {
-      const account = AppRepositories.forKhata(
-        "accounts",
-        context.khataId
-      ).findById(safeChanges.accountId);
 
-      if (!account || !account.isActive) {
-        throw new Error("Selected account is unavailable.");
-      }
-      if (account.currency !== existing.currency) {
-        throw new Error("Changing a transaction to a different currency is not supported.");
-      }
-    }
 
     if (safeChanges.categoryId !== undefined && safeChanges.categoryId !== null) {
       const category = AppRepositories.forKhata(
