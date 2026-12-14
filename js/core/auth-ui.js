@@ -263,7 +263,9 @@
     });
 
     signOut.addEventListener("click", async () => {
-      if (busy || !window.confirm("Sign out of your My Khata account? Your on-device financial records will remain on this device.")) return;
+      if (busy) return;
+      const approved = window.MyKhataConfirm ? await window.MyKhataConfirm.ask("Sign out of your My Khata account? Your financial records will remain on this device.", "Sign out?") : false;
+      if (!approved) return;
       setBusy(true, "Signing out…");
       try { await window.AppAuth.signOut(); showAuth(); setMessage("You are signed out. Your local financial records have not been deleted."); }
       catch (error) { setMessage(error.message || "Could not sign out.", true); }
