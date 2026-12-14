@@ -36,21 +36,9 @@
     return minor;
   }
 
-  function getActiveAccount(khataId, accountId) {
-    if (!AppUtils.isNonEmptyString(accountId)) {
-      throw new Error("Select a payment account.");
-    }
-
-    const account = AppRepositories.forKhata(
-      "accounts",
-      khataId
-    ).findById(accountId);
-
-    if (!account || account.isActive !== true) {
-      throw new Error("Selected account is unavailable.");
-    }
-
-    return account;
+  function getActiveAccount(khataId) {
+    const context = AppKhataContext.requireContext();
+    return { id: null, currency: context.khata.currency || AppConfig.DEFAULT_CURRENCY };
   }
 
   function validateLoan(data) {
@@ -118,10 +106,7 @@
 
     validateLoan(data);
 
-    const account = getActiveAccount(
-      context.khataId,
-      data.accountId
-    );
+    const account = getActiveAccount(context.khataId);
 
     const amountMinor = AppUtils.toMinorUnits(data.amount);
 
@@ -138,7 +123,6 @@
       description: data.description || ""
     });
 
-    loan.accountId = account.id;
 
     const loanRepository = getRepository(context.khataId);
     const saved = loanRepository.insert(loan);
@@ -150,7 +134,7 @@
         accountEffect: data.direction === "borrowed" ? "in" : "out",
         loanId: saved.id,
         relatedRecordId: saved.id,
-        accountId: account.id,
+        accountId: null,
         amountMinor: amountMinor,
         currency: account.currency,
         date: saved.startDate,
@@ -253,16 +237,8 @@
 
     details = details || {};
 
-    const account = getActiveAccount(
-      context.khataId,
-      details.accountId
-    );
+    const account = getActiveAccount(context.khataId);
 
-    if (account.currency !== loan.currency) {
-      throw new Error(
-        "Payment account currency does not match loan currency."
-      );
-    }
 
     const paymentDate = details.date || AppUtils.getToday();
 
@@ -275,7 +251,7 @@
       loanId: loanId,
       khataId: context.khataId,
       createdBy: context.user.id,
-      accountId: account.id,
+      accountId: null,
       amountMinor: amountMinor,
       date: paymentDate,
       note: details.note || "",
@@ -303,7 +279,7 @@
         accountEffect: loan.direction === "borrowed" ? "out" : "in",
         loanId: loanId,
         relatedRecordId: payment.id,
-        accountId: account.id,
+        accountId: null,
         amountMinor: amountMinor,
         currency: account.currency,
         date: paymentDate,
