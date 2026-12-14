@@ -97,12 +97,7 @@
 
     const active = khatas[0];
     if (active) AppKhataContext.setActiveKhata(active.id);
-    if (active && window.AppAccountService) {
-      const accountRepo = AppRepositories.forKhata("accounts", active.id);
-      if (accountRepo.findAll({ isActive: true }).length === 0) {
-        AppAccountService.create({ name: "Cash", type: "cash", openingBalance: 0, currency: active.currency || "PKR", description: "Default cash account" });
-      }
-    }
+
 
     activeAuthId = user.id;
     window.dispatchEvent(new CustomEvent("mykhata:account-session-ready", { detail: { userId: user.id, khataCount: khatas.length } }));
