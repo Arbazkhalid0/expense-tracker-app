@@ -18,11 +18,13 @@
   };
 
   function init() {
+    const menu = $("overflowMenuList");
     const actions = document.querySelector(".topbar-actions");
-    if (!actions || $("myKhataAccountBtn")) return;
+    if ((!menu && !actions) || $("myKhataAccountBtn")) return;
 
     const accountButton = make("button", { id: "myKhataAccountBtn", type: "button", class: "icon-chip-btn mk-account-btn", "aria-haspopup": "dialog", "aria-controls": "mkAuthBackdrop" }, "👤 Sign in");
-    actions.insertBefore(accountButton, actions.firstChild);
+    if (menu) menu.appendChild(accountButton);
+    else actions.insertBefore(accountButton, actions.firstChild);
 
     const overlay = make("div", { id: "mkAuthBackdrop", class: "mk-auth-backdrop", role: "dialog", "aria-modal": "true", "aria-labelledby": "mkAuthTitle", "aria-describedby": "mkAuthSubtitle", hidden: "hidden" });
     const panel = make("section", { class: "mk-auth-panel mk-account-panel", tabindex: "-1" });
