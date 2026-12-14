@@ -163,6 +163,32 @@
     sheetBackdrop.classList.add("hidden");
   }
 
+  function getDisplayRecords() {
+    const records = state.expenses.slice();
+    try {
+      if (window.AppCoreReady && window.AppTransactionService) {
+        AppTransactionService.getAll().forEach(tx => {
+          const meta = tx.metadata || {};
+          if (!meta.source) return;
+          let type = null, label = tx.title || "Ledger movement";
+          if (meta.source === "loan") {
+            if (meta.movement === "borrowed" || meta.movement === "lent-repayment") type = "income";
+            if (meta.movement === "lent" || meta.movement === "borrowed-repayment") type = "expense";
+            label = meta.movement === "borrowed" ? "Money borrowed" : meta.movement === "lent" ? "Money lent" : meta.movement === "borrowed-repayment" ? "Loan repayment" : "Loan amount received";
+          } else if (meta.source === "udhaar" && meta.movement === "payment") {
+            type = "expense"; label = "Shop payment";
+          } else if (meta.source === "savings") {
+            type = meta.movement === "deposit" ? "expense" : "income";
+            label = meta.movement === "deposit" ? "Savings deposit" : "Savings withdrawal";
+          }
+          if (!type) return;
+          records.push({ id: `core-${tx.id}`, amount: Number(tx.amountMinor || 0) / 100, title: label, category: meta.source === "loan" ? "Loans" : meta.source === "udhaar" ? "Shop payment" : "Savings", date: tx.date || "", note: tx.description || "", type, linked: true });
+        });
+      }
+    } catch (error) { console.warn("Could not load linked ledger movements", error); }
+    return records.sort((a,b) => String(b.date).localeCompare(String(a.date)));
+  }
+
   function getFilteredRecords() {
     const todayStr = AppUI.getTodayISO();
     const now = new Date();
@@ -175,7 +201,7 @@
 
     const q = state.searchQuery.trim().toLowerCase();
 
-    return state.expenses.filter((item) => {
+    return getDisplayRecords().filter((item) => {
       if (
         state.categoryFilter !== "ALL" &&
         item.category !== state.categoryFilter
@@ -246,10 +272,19 @@
     const record = state.expenses.find((item) => item.id === id);
     if (!record) return;
 
-    const confirmed = window.confirm(
-      `Are you sure you want to delete "${record.title}"?\n\nYou can undo this action for 7 seconds.`
-    );
-    if (!confirmed) return;
+    const confirmed = document.getElementById("deleteConfirmBackdrop");
+    if (confirmed) {
+      confirmed.classList.remove("hidden");
+      const message = confirmed.querySelector("[data-confirm-message]");
+      if (message) message.textContent = `Delete “${record.title}”? You can undo this action for 7 seconds.`;
+      const yes = confirmed.querySelector("[data-confirm-yes]");
+      const no = confirmed.querySelector("[data-confirm-no]");
+      if (yes) yes.onclick = () => { confirmed.classList.add("hidden"); performDelete(); };
+      if (no) no.onclick = () => confirmed.classList.add("hidden");
+      return;
+    }
+    performDelete();
+    function performDelete() {
 
     const previous = state.expenses;
     state.expenses = previous.filter((item) => item.id !== id);
@@ -273,6 +308,7 @@
       refreshApp();
       showToast("Record restored");
     });
+    }
   }
 
   function refreshApp() {
@@ -290,8 +326,9 @@
       (cat) => openEntrySheet(cat)
     );
 
+    const displayRecords = getDisplayRecords();
     AppUI.renderHome(
-      state.expenses,
+      displayRecords,
       state.budget,
       handleEdit,
       handleDelete
@@ -304,7 +341,7 @@
     );
 
     AppUI.renderAnalytics(
-      state.expenses,
+      displayRecords,
       state.categories,
       state.reportFromDate,
       state.reportToDate
@@ -419,9 +456,8 @@
         run: () => switchScreen("settings")
       },
       ...[
-        ["accounts", "Accounts"], ["loans", "Loans / Udhaar"],
-        ["savings", "Savings"], ["transfers", "Transfers"],
-        ["credit", "Shop Udhaar"], ["members", "Members"]
+        ["loans", "Loans / Udhaar"],
+        ["savings", "Savings"], ["credit", "Shop Udhaar"]
       ].map(([moduleId, label]) => ({
         title: label,
         run: () => {
@@ -1016,14 +1052,11 @@
 
   document
     .getElementById("clearAllDataBtn")
-    .addEventListener("click", () => {
-      if (
-        !confirm(
-          "Are you sure you want to delete all records and budget data?"
-        )
-      ) {
-        return;
-      }
+    .addEventListener("click", async () => {
+      const approved = window.MyKhataConfirm
+        ? await window.MyKhataConfirm.ask("This will clear the local income, expense and budget records. This cannot be undone.", "Clear all records?")
+        : false;
+      if (!approved) return;
 
       const previous = {
         expenses: state.expenses,
