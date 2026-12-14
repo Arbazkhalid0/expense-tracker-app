@@ -3,11 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>My Khata | Smart Expense App</title>
+  <title>My Khata 3.4.0 | Smart Expense App</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/redesign.css" />
 </head>
 <body>
   <div class="mobile-app">
@@ -69,6 +70,7 @@
               </div>
             </div>
           </div>
+          <button id="quickIncomeOpenBtn" class="hero-income-action" type="button"><span aria-hidden="true">＋</span> Add Income</button>
         </div>
 
         <!-- Quick Category Shortcuts -->
@@ -77,7 +79,6 @@
             <h2>Quick Add</h2>
             <div class="header-mini-links">
               <button id="openTrendChartBtn" class="link-btn" type="button">📈 Trend Chart</button>
-              <button id="quickIncomeOpenBtn" class="link-btn" type="button">+ Add Income</button>
             </div>
           </div>
           <div id="quickCatsContainer" class="quick-cats"></div>
@@ -86,8 +87,8 @@
         <!-- Category Circular Rings -->
         <div id="categoryRingsMount"></div>
 
-        <!-- Recent Records -->
-        <div class="section-block">
+        <!-- Kept mounted for renderer compatibility; the activity feed is consolidated into History. -->
+        <div class="section-block home-recent-activity">
           <div class="section-header">
             <h2>Recent Activity</h2>
             <button id="seeAllBtn" class="link-btn" type="button">See All</button>
