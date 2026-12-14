@@ -112,6 +112,7 @@ const AppUI = (() => {
     const actions = document.createElement("div");
     actions.className = "tx-actions";
 
+    if (!item.linked) {
     const editBtn = document.createElement("button");
     editBtn.type = "button";
     editBtn.className = "mini-action";
@@ -125,6 +126,7 @@ const AppUI = (() => {
     delBtn.addEventListener("click", () => onDelete(item.id));
 
     actions.append(editBtn, delBtn);
+    }
     right.append(amount, actions);
     li.append(left, right);
     return li;
