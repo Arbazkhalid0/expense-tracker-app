@@ -1,94 +1,145 @@
-/* MY KHATA — visible screens for the existing Core modules */
+/* My Khata — integrated management screens (accountless cash-ledger model). */
 (function () {
   "use strict";
   const $ = (s, root=document) => root.querySelector(s);
   const $$ = (s, root=document) => Array.from(root.querySelectorAll(s));
-  const money = n => `Rs. ${(Number(n || 0)/100).toLocaleString("en-PK", {maximumFractionDigits:2})}`;
-  const amount = n => `Rs. ${Number(n || 0).toLocaleString("en-PK", {maximumFractionDigits:2})}`;
-  const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const fmt = n => `Rs. ${(Number(n || 0) / 100).toLocaleString("en-PK", {maximumFractionDigits:2})}`;
   const today = () => AppUtils.getToday();
-  function toast(msg) { const el=$("#toast"); if(el){el.textContent=msg;el.classList.remove("hidden");setTimeout(()=>el.classList.add("hidden"),2600);} else alert(msg); }
-  function ask(label, fallback="") { const v=prompt(label, fallback); return v===null?null:v.trim(); }
-  function accounts(){ return AppAccountService.getAll(); }
-  function accountPrompt(label="Choose account number") { const a=accounts(); if(!a.length) throw new Error("Pehle Accounts mein kam az kam aik account banayein."); const list=a.map((x,i)=>`${i+1}. ${x.name} (${amount(AppAccountService.getBalance(x.id).balanceMinor/100)})`).join("\n"); const v=ask(`${label}\n${list}`); if(v===null)return null; const i=Number(v)-1; if(!Number.isInteger(i)||!a[i])throw new Error("Invalid account selection."); return a[i]; }
-  // Accounts and Transfers remain in the underlying ledger for data integrity,
-  // but are intentionally not exposed as standalone management destinations.
-  const definitions = [
-    ["loans","Loans / Udhaar","🤝","Borrowed aur lent amounts"],
-    ["savings","Savings","🎯","Savings goals aur progress"],
-    ["credit","Shop Udhaar","🧾","Credit purchases aur payments"],
-    ["members","Members","👥","Khata members aur access"]
+  const defs = [
+    ["loans", "Loans & Udhaar", "🤝", "Borrowed and lent money"],
+    ["savings", "Savings Goals", "🎯", "Set aside money and track progress"],
+    ["credit", "Shop Khata", "🏪", "Purchases, outstanding and payments"]
   ];
-  function addFeatureLinks(){
-    const home=$("#screen-home"); if(!home||$("#khataFeatureHub"))return;
-    const section=document.createElement("section"); section.id="khataFeatureHub"; section.className="section-block khata-feature-hub";
-    section.innerHTML=`<div class="section-header"><h2>Khata Management</h2><span class="module-tag">MORE FEATURES</span></div><div class="module-grid">${definitions.map(d=>`<button class="module-tile" type="button" data-module="${d[0]}"><span class="module-emoji">${d[2]}</span><strong>${d[1]}</strong><small>${d[3]}</small></button>`).join("")}</div>`;
-    const quick=home.querySelector(".section-block"); if(quick)quick.after(section); else home.prepend(section);
+  let loanTab = "borrowed";
+  let shopOpen = null;
+  let modal = null;
+
+  function toast(message) {
+    const el = $("#toast");
+    if (!el) return;
+    el.textContent = message;
+    el.classList.remove("hidden");
+    clearTimeout(toast.timer);
+    toast.timer = setTimeout(() => el.classList.add("hidden"), 2800);
   }
-  function addScreens(){
-    const main=$(".screens-wrapper"); if(!main)return;
-    definitions.forEach(([id,title,emoji,desc])=>{
-      if($("#screen-module-"+id))return;
-      const sec=document.createElement("section"); sec.id="screen-module-"+id; sec.className="screen khata-module-screen";
-      sec.innerHTML=`<div class="module-screen-head"><div><span>${emoji}</span><h2>${title}</h2><p>${desc}</p></div><button class="secondary-btn module-back" type="button">← Home</button></div><div class="module-actions" id="${id}Actions"></div><div class="module-content" id="${id}Content"></div>`;
-      main.append(sec);
-      $(".module-back",sec).addEventListener("click",()=>go("home"));
+  function ensureModal() {
+    if (modal) return modal;
+    modal = document.createElement("div");
+    modal.className = "mk-modal-backdrop hidden";
+    modal.innerHTML = `<section class="mk-modal" role="dialog" aria-modal="true" aria-labelledby="mkModalTitle"><header><h2 id="mkModalTitle"></h2><button type="button" class="mk-modal-close" aria-label="Close">×</button></header><form><div class="mk-modal-fields"></div><p class="mk-modal-error" aria-live="polite"></p><footer><button type="button" class="mk-btn mk-btn-quiet mk-cancel">Cancel</button><button type="submit" class="mk-btn mk-btn-primary">Save</button></footer></form></section>`;
+    document.body.append(modal);
+    modal.addEventListener("click", e => { if (e.target === modal || e.target.closest(".mk-modal-close,.mk-cancel")) closeModal(); });
+    return modal;
+  }
+  function closeModal() { if (modal) { modal.classList.add("hidden"); modal.querySelector("form").onsubmit = null; } }
+  function dialog(title, fields, onSave, saveLabel="Save") {
+    const el = ensureModal(), form = $("form", el), host = $(".mk-modal-fields", el);
+    $("#mkModalTitle", el).textContent = title;
+    $(".mk-modal-error", el).textContent = "";
+    $(".mk-btn-primary", el).textContent = saveLabel;
+    host.innerHTML = fields.map(f => {
+      const id = `mkf-${f.name}`;
+      if (f.type === "textarea") return `<label class="mk-field" for="${id}">${esc(f.label)}<textarea id="${id}" name="${esc(f.name)}" rows="3" ${f.required?"required":""} placeholder="${esc(f.placeholder||"")}">${esc(f.value||"")}</textarea></label>`;
+      if (f.type === "select") return `<label class="mk-field" for="${id}">${esc(f.label)}<select id="${id}" name="${esc(f.name)}" ${f.required?"required":""}>${(f.options||[]).map(o=>`<option value="${esc(o.value)}" ${String(o.value)===String(f.value)?"selected":""}>${esc(o.label)}</option>`).join("")}</select></label>`;
+      return `<label class="mk-field" for="${id}">${esc(f.label)}<input id="${id}" name="${esc(f.name)}" type="${f.type||"text"}" value="${esc(f.value??"")}" placeholder="${esc(f.placeholder||"")}" ${f.required?"required":""} ${f.min!==undefined?`min="${f.min}"`:""} ${f.step?`step="${f.step}"`:""}></label>`;
+    }).join("");
+    form.onsubmit = async e => {
+      e.preventDefault();
+      const data = Object.fromEntries(new FormData(form).entries());
+      try { await onSave(data); closeModal(); renderActive(); }
+      catch (err) { $(".mk-modal-error", el).textContent = err.message || "Could not save. Please try again."; }
+    };
+    el.classList.remove("hidden");
+    const first = $("input,select,textarea", host); if (first) setTimeout(() => first.focus(), 40);
+  }
+  function addAction(host, label, handler, style="primary") {
+    const b = document.createElement("button"); b.type="button"; b.className=`mk-btn mk-btn-${style}`; b.textContent=label;
+    b.addEventListener("click", () => { try { handler(); } catch(e) { toast(e.message); } }); host.append(b); return b;
+  }
+  function addShell() {
+    const home=$("#screen-home"), main=$(".screens-wrapper"); if (!home || !main) return;
+    if (!$("#khataFeatureHub")) {
+      const hub=document.createElement("section"); hub.id="khataFeatureHub"; hub.className="section-block mk-feature-hub";
+      hub.innerHTML=`<div class="section-header"><h2>Manage Khata</h2><span class="mk-eyebrow">YOUR LEDGERS</span></div><div class="mk-feature-grid">${defs.map(d=>`<button class="mk-feature-tile" type="button" data-module="${d[0]}"><span>${d[2]}</span><strong>${d[1]}</strong><small>${d[3]}</small></button>`).join("")}</div>`;
+      const quick=home.querySelector(".section-block"); if(quick) quick.after(hub); else home.append(hub);
+    }
+    defs.forEach(([id,title,emoji,desc])=>{
+      if ($(`#screen-module-${id}`)) return;
+      const sec=document.createElement("section"); sec.id=`screen-module-${id}`; sec.className="screen mk-module-screen";
+      sec.innerHTML=`<div class="mk-screen-heading"><div><span>${emoji}</span><h2>${title}</h2><p>${desc}</p></div><button type="button" class="mk-btn mk-btn-quiet mk-back">← Home</button></div><div class="mk-module-actions" id="${id}Actions"></div><div class="mk-module-content" id="${id}Content"></div>`;
+      main.append(sec); $(".mk-back",sec).addEventListener("click",()=>go("home"));
     });
+    $$("[data-module]").forEach(b=>b.addEventListener("click",()=>go(b.dataset.module)));
   }
-  function go(id){
-    $$(".screen").forEach(s=>s.classList.toggle("active",s.id===(id.startsWith("module-")?"screen-"+id:"screen-"+id)));
-    // legacy screen IDs are screen-home/history/analytics/settings; module IDs use screen-module-*
-    if(definitions.some(d=>d[0]===id)) $$(".screen").forEach(s=>s.classList.toggle("active",s.id==="screen-module-"+id));
+  function go(id) {
+    $$(".screen").forEach(s=>s.classList.toggle("active",s.id===(defs.some(d=>d[0]===id)?`screen-module-${id}`:`screen-${id}`)));
     $$(".nav-item").forEach(b=>b.classList.toggle("active",b.dataset.screen===id));
-    const title=$("#screenTitle"); if(title)title.textContent=(definitions.find(d=>d[0]===id)||[])[1]||({home:"My Khata",history:"History",analytics:"Report",settings:"Settings"}[id]||"My Khata");
-    if(id==="home")title.textContent="My Khata";
-    if(definitions.some(d=>d[0]===id))render(id);
+    const title=$("#screenTitle"); if(title) title.textContent=(defs.find(d=>d[0]===id)||[])[1]||({home:"My Khata",history:"History",analytics:"Reports",settings:"Settings"}[id]||"My Khata");
+    if(defs.some(d=>d[0]===id)) render(id);
   }
-  function card(html){return `<article class="module-card">${html}</article>`;}
-  function action(id,label,fn){const b=document.createElement("button");b.type="button";b.className="primary-btn";b.textContent=label;b.addEventListener("click",()=>{try{fn();render(id);}catch(e){toast(e.message||"Action failed");}});$("#"+id+"Actions").append(b);}
-  function render(id){
-    const out=$("#"+id+"Content"), acts=$("#"+id+"Actions"); if(!out||!acts)return; acts.innerHTML="";
-    try{
-      if(id==="accounts"){
-        action(id,"+ Add Account",()=>{const name=ask("Account name (e.g. Cash, Bank, Easypaisa):");if(!name)return;const type=(ask("Type: cash / bank / easypaisa / jazzcash / wallet / other","cash")||"cash").toLowerCase();const bal=Number(ask("Opening balance (Rs.)","0"));if(!Number.isFinite(bal)||bal<0)throw Error("Invalid opening balance");AppAccountService.create({name,type,openingBalance:bal});});
-        const list=AppAccountService.getAllBalances();out.innerHTML=list.length?list.map(x=>card(`<h3>${esc(x.account.name)}</h3><p>${esc(x.account.type)}</p><strong>${money(x.balance.balanceMinor)}</strong>`)).join(""):card("No accounts found.");
-      } else if(id==="loans"){
-        action(id,"+ Record Loan",()=>{const person=ask("Person / party full name:");if(!person)return;const phone=ask("Phone number (optional):")||"";const direction=(ask("Type: borrowed (you took) or lent (you gave)","borrowed")||"").toLowerCase();const amount=Number(ask("Original amount (Rs.):"));if(!["borrowed","lent"].includes(direction))throw Error("Type borrowed ya lent hona chahiye.");const dueDate=ask("Due date YYYY-MM-DD (optional):")||null;const description=ask("Details / note (optional):")||"";const account=accountPrompt("Cash kis account mein receive / pay hua? Number enter karein:");if(!account)return;AppLoanService.create({personName:person,phone,direction,amount,accountId:account.id,startDate:today(),dueDate,description});});
-        const loans=AppLoanService.getAll(undefined,true);const borrowed=loans.filter(x=>x.direction==="borrowed"),lent=loans.filter(x=>x.direction==="lent");const loanCards=items=>items.length?items.map(x=>{const b=AppLoanService.getBalance(x.id);return card(`<h3>${esc(x.personName)} <small>${x.direction === "borrowed" ? "You took" : "You gave"}</small></h3><strong>${money(b.remainingMinor)}</strong><p>Phone: ${esc(x.phone||"Not added")} · Date: ${esc(x.startDate||"")} · Due: ${esc(x.dueDate||"—")}</p><p>Original: ${money(b.totalMinor)} · Settled: ${money(b.settledMinor)}</p>${b.remainingMinor>0?`<button class="secondary-btn loan-pay" data-id="${esc(x.id)}" type="button">Record ${x.direction==="borrowed"?"repayment":"receipt"}</button>`:"<p>Fully settled</p>"}<button class="secondary-btn loan-history" data-id="${esc(x.id)}" type="button">View payment history</button><button class="secondary-btn loan-edit" data-id="${esc(x.id)}" type="button">Edit details</button>${b.remainingMinor===0?`<button class="danger-btn loan-archive" data-id="${esc(x.id)}" type="button">Archive settled record</button>`:""}`);}).join(""):card("No records in this section.");out.innerHTML=`<div class="loan-group loan-borrowed"><h3 class="module-group-title">Money I borrowed</h3>${loanCards(borrowed)}</div><div class="loan-group loan-lent"><h3 class="module-group-title">Money I lent</h3>${loanCards(lent)}</div>`;
-        $$(".loan-history",out).forEach(btn=>btn.addEventListener("click",()=>{const rows=AppLoanService.getPaymentHistory(btn.dataset.id);const html=rows.length?rows.map(r=>`<div class="ledger-row"><span>${esc(r.date)}</span><strong>Rs. ${(r.amountMinor/100).toLocaleString("en-PK")}</strong></div>`).join(""):"<p>No payments recorded yet.</p>";const wrap=document.createElement("div");wrap.className="module-ledger-inline";wrap.innerHTML=html;btn.insertAdjacentElement("afterend",wrap);}));
-        $$(".loan-edit",out).forEach(btn=>btn.addEventListener("click",()=>{try{const x=AppLoanService.getById(btn.dataset.id);const personName=ask("Person name:",x.personName);if(!personName)return;const phone=ask("Phone number:",x.phone||"")||"";const dueDate=ask("Due date YYYY-MM-DD (blank to clear):",x.dueDate||"")||null;const description=ask("Details:",x.description||"")||"";AppLoanService.update(x.id,{personName,phone,dueDate,description});render(id);}catch(e){toast(e.message);}}));
-        $$(".loan-archive",out).forEach(btn=>btn.addEventListener("click",()=>{if(confirm("Archive this fully settled loan?")){try{AppLoanService.archive(btn.dataset.id);render(id);}catch(e){toast(e.message);}}}));
-        $$(".loan-pay",out).forEach(btn=>btn.addEventListener("click",()=>{try{const a=accountPrompt("Payment / receipt account number:");if(!a)return;const v=Number(ask("Payment amount (Rs.):"));AppLoanService.recordPayment(btn.dataset.id,v,{accountId:a.id,date:today()});render(id);}catch(e){toast(e.message);}}));
-      } else if(id==="savings"){
-        action(id,"+ Create Savings Goal",()=>{const name=ask("Goal name:");if(!name)return;const target=Number(ask("Target amount (Rs.):"));if(!Number.isFinite(target)||target<=0)throw Error("Enter a valid target.");AppSavingsService.create({name,targetAmount:target});});
-        action(id,"+ Add Savings",()=>{const goals=AppSavingsService.getAll();if(!goals.length)throw Error("Create a savings goal first.");const idx=Number(ask("Goal number:\n"+goals.map((g,i)=>`${i+1}. ${g.name}`).join("\n")))-1;const g=goals[idx];if(!g)throw Error("Invalid goal.");const value=Number(ask("Deposit amount (Rs.):"));const a=accountPrompt("Deposit kis account se hoga? Account number:");if(!a)return;AppSavingsService.addMoney(g.id,value,{accountId:a.id,date:today()});});
-        action(id,"Withdraw Savings",()=>{const goals=AppSavingsService.getAll();if(!goals.length)throw Error("No active goals.");const idx=Number(ask("Goal number:\n"+goals.map((g,i)=>`${i+1}. ${g.name}`).join("\n")))-1;const g=goals[idx];if(!g)throw Error("Invalid goal.");const value=Number(ask("Withdrawal amount (Rs.):"));const a=accountPrompt("Amount kis account mein receive hoga?");if(!a)return;AppSavingsService.withdrawMoney(g.id,value,{accountId:a.id,date:today()});});
-        const goals=AppSavingsService.getAll(true);out.innerHTML=goals.length?goals.map(g=>{const p=AppSavingsService.getProgress(g.id);return card(`<h3>${esc(g.name)}</h3><strong>${money(p.savedMinor)} / ${money(p.targetMinor)}</strong><div class="module-progress"><i style="width:${p.percentage}%"></i></div><p>${p.percentage}% complete · Remaining ${money(p.remainingMinor)}</p><button class="secondary-btn savings-history" data-id="${esc(g.id)}" type="button">View deposit / withdrawal history</button><button class="secondary-btn savings-edit" data-id="${esc(g.id)}" type="button">Edit goal</button>${p.savedMinor===0?`<button class="danger-btn savings-archive" data-id="${esc(g.id)}" type="button">Archive goal</button>`:""}`);}).join(""):card("No savings goals yet.");
-        $$(".savings-history",out).forEach(btn=>btn.addEventListener("click",()=>{const rows=AppSavingsService.getHistory(btn.dataset.id);const wrap=document.createElement("div");wrap.className="module-ledger-inline";wrap.innerHTML=rows.length?rows.map(r=>`<div class="ledger-row"><span>${esc(r.date)} · ${esc(r.metadata?.movement||r.title)}</span><strong>Rs. ${(r.amountMinor/100).toLocaleString("en-PK")}</strong></div>`).join(""):"<p>No savings movements yet.</p>";btn.insertAdjacentElement("afterend",wrap);}));
-        $$(".savings-edit",out).forEach(btn=>btn.addEventListener("click",()=>{try{const g=AppSavingsService.getById(btn.dataset.id);const name=ask("Goal name:",g.name);if(!name)return;const targetAmount=Number(ask("Target amount:",String(g.targetAmountMinor/100)));const targetDate=ask("Target date YYYY-MM-DD:",g.targetDate||"")||null;AppSavingsService.update(g.id,{name,targetAmount,targetDate});render(id);}catch(e){toast(e.message);}}));
-        $$(".savings-archive",out).forEach(btn=>btn.addEventListener("click",()=>{if(confirm("Archive this empty savings goal?")){try{AppSavingsService.archive(btn.dataset.id);render(id);}catch(e){toast(e.message);}}}));
-      } else if(id==="transfers"){
-        action(id,"⇄ New Transfer",()=>{const from=accountPrompt("From account number:");if(!from)return;const to=accountPrompt("To account number:");if(!to)return;const value=Number(ask("Transfer amount (Rs.):"));AppTransferService.create({fromAccountId:from.id,toAccountId:to.id,amount:value,date:today(),title:"Account Transfer"});});
-        const tx=AppTransferService.getAll();out.innerHTML=tx.length?tx.slice().reverse().map(t=>card(`<h3>${esc(t.title||"Account Transfer")}</h3><strong>${money(t.amountMinor)}</strong><p>${esc(t.date||"")}</p>`)).join(""):card("No transfers yet.");
-      } else if(id==="credit"){
-        action(id,"+ Add Shop / Credit Account",()=>{const name=ask("Shop name:");if(!name)return;const phone=ask("Shop phone (optional):")||"";const address=ask("Shop address (optional):")||"";const openingBalance=Number(ask("Existing opening udhaar (Rs.)","0"));AppUdhaarService.createAccount({name,type:"shop",phone,address,openingBalance});});
-        action(id,"+ Add Credit Purchase",()=>{const list=AppUdhaarService.getAccountsList();if(!list.length)throw Error("Add a shop account first.");const i=Number(ask("Shop number:\n"+list.map((a,n)=>`${n+1}. ${a.name}`).join("\n")))-1;const a=list[i];if(!a)throw Error("Invalid shop.");const value=Number(ask("Purchase amount (Rs.):"));const title=ask("Purchase details:");if(!title)return;AppUdhaarService.addEntry({udhaarAccountId:a.id,type:"purchase",amount:value,title,date:today()});});
-        const list=AppUdhaarService.getAccountsList();out.innerHTML=list.length?list.map(a=>{const b=AppUdhaarService.getBalance(a.id);return card(`<h3>${esc(a.name)}</h3><strong>${money(b.remainingMinor)}</strong><p>${esc(a.phone||"No phone")} · ${esc(a.address||"No address")}</p><p>Opening: ${money(b.openingBalanceMinor||0)} · Purchases: ${money(b.purchasesMinor||0)} · Paid: ${money(b.paymentsMinor||0)}</p><button class="secondary-btn udhaar-pay" data-id="${esc(a.id)}" type="button">Record payment</button><button class="secondary-btn shop-history" data-id="${esc(a.id)}" type="button">View full shop ledger</button><button class="secondary-btn shop-edit" data-id="${esc(a.id)}" type="button">Edit shop details</button>${b.remainingMinor===0?`<button class="danger-btn shop-archive" data-id="${esc(a.id)}" type="button">Archive shop</button>`:""}`);}).join(""):card("No shop credit accounts yet.");
-        $$(".shop-history",out).forEach(btn=>btn.addEventListener("click",()=>{const rows=AppUdhaarService.getHistory(btn.dataset.id);const wrap=document.createElement("div");wrap.className="module-ledger-inline";wrap.innerHTML=rows.length?rows.map(r=>`<div class="ledger-row"><span>${esc(r.date)} · ${r.type==="purchase"?"Purchase":"Payment"} · ${esc(r.title||"Entry")}</span><strong>Rs. ${(r.amountMinor/100).toLocaleString("en-PK")}</strong></div>`).join(""):"<p>No shop transactions yet.</p>";btn.insertAdjacentElement("afterend",wrap);}));
-        $$(".shop-edit",out).forEach(btn=>btn.addEventListener("click",()=>{try{const a=AppUdhaarService.getAccount(btn.dataset.id);const name=ask("Shop name:",a.name);if(!name)return;const phone=ask("Phone:",a.phone||"")||"";const address=ask("Address:",a.address||"")||"";AppUdhaarService.updateAccount(a.id,{name,phone,address});render(id);}catch(e){toast(e.message);}}));
-        $$(".shop-archive",out).forEach(btn=>btn.addEventListener("click",()=>{if(confirm("Archive this shop? Its history will be preserved.")){try{AppUdhaarService.archiveAccount(btn.dataset.id);render(id);}catch(e){toast(e.message);}}}));
-        $$(".udhaar-pay",out).forEach(btn=>btn.addEventListener("click",()=>{try{const a=accountPrompt("Payment kis account se hoga? Account number:");if(!a)return;const v=Number(ask("Payment amount (Rs.):"));AppUdhaarService.addEntry({udhaarAccountId:btn.dataset.id,type:"payment",amount:v,paymentAccountId:a.id,date:today()});render(id);}catch(e){toast(e.message);}}));
-      } else if(id==="members"){
-        const ctx=AppKhataContext.getContext();const members=AppMemberService.getAll(ctx.khataId);out.innerHTML=members.length?members.map(m=>card(`<h3>${esc(m.name||m.userName||m.email||"Khata Member")}</h3><p>Role: ${esc(m.role||"member")} · Status: ${esc(m.status||"active")}</p><p>Permissions: ${Object.entries(m.permissions||{}).filter(([,v])=>v).map(([k])=>k.replace("can"," ")).join(", ")||"View only"}</p>${m.role!=="owner"&&m.status==="active"?`<button class="secondary-btn member-permissions" data-id="${esc(m.id)}" type="button">Edit permissions</button><button class="danger-btn member-remove" data-id="${esc(m.id)}" type="button">Remove member</button>`:""}`)).join(""):card("No members found.");
-        action(id,"+ Add Existing User",()=>{const userId=ask("Registered My Khata user ID:");if(!userId)return;AppMemberService.add(ctx.khataId,userId,{canView:true,canAddTransactions:false,canEditTransactions:false,canDeleteTransactions:false,canInviteMembers:false,canManageSettings:false});});
-        acts.insertAdjacentHTML("beforeend",`<p class="module-note">Secure email invitations are not enabled in this build. This control adds an already-registered user by their account user ID. Never share passwords or secret keys.</p>`);
-        $$(".member-permissions",out).forEach(btn=>btn.addEventListener("click",()=>{try{const p={canView:true,canAddTransactions:(ask("Allow adding transactions? yes/no","no")||"no").toLowerCase()==="yes",canEditTransactions:(ask("Allow editing transactions? yes/no","no")||"no").toLowerCase()==="yes",canDeleteTransactions:(ask("Allow deleting transactions? yes/no","no")||"no").toLowerCase()==="yes",canInviteMembers:(ask("Allow inviting members? yes/no","no")||"no").toLowerCase()==="yes",canManageSettings:(ask("Allow managing settings? yes/no","no")||"no").toLowerCase()==="yes"};AppMemberService.updatePermissions(ctx.khataId,btn.dataset.id,p);render(id);}catch(e){toast(e.message);}}));
-        $$(".member-remove",out).forEach(btn=>btn.addEventListener("click",()=>{if(confirm("Remove this member from the Khata?")){try{AppMemberService.remove(ctx.khataId,btn.dataset.id);render(id);}catch(e){toast(e.message);}}}));
-      }
-    }catch(e){out.innerHTML=card(`<p class="module-error">${esc(e.message||"Could not load this section")}</p>`);}
+  function card(html, extra="") { return `<article class="mk-card ${extra}">${html}</article>`; }
+  function renderLoans(out, acts) {
+    addAction(acts,"＋ Add Loan Record",()=>dialog("New loan record",[
+      {name:"personName",label:"Person / party name",required:true,placeholder:"Name"},
+      {name:"direction",label:"This money is",type:"select",value:loanTab,options:[{value:"borrowed",label:"Borrowed — I received money"},{value:"lent",label:"Lent — I gave money"}]},
+      {name:"amount",label:"Amount (Rs.)",type:"number",required:true,min:"0.01",step:"0.01"},
+      {name:"phone",label:"Phone (optional)"},{name:"dueDate",label:"Due date (optional)",type:"date"},{name:"description",label:"Details",type:"textarea"}
+    ],d=>AppLoanService.create({...d,amount:Number(d.amount),startDate:today()})));
+    const loans=AppLoanService.getAll(loanTab,true), total=loans.reduce((n,x)=>n+AppLoanService.getBalance(x.id).remainingMinor,0);
+    const loanCards = loans.map(x => {
+      const b = AppLoanService.getBalance(x.id);
+      const payButton = b.remainingMinor > 0 ? `<button class="mk-btn mk-btn-primary loan-pay" data-id="${esc(x.id)}">${loanTab === "borrowed" ? "Record repayment" : "Record money received"}</button>` : `<span class="mk-settled">Fully settled</span>`;
+      const html = `<div class="mk-card-top"><div><h3>${esc(x.personName)}</h3><small>${esc(x.startDate || "")} ${x.dueDate ? "· Due " + esc(x.dueDate) : ""}</small></div><strong class="mk-money ${loanTab}">${fmt(b.remainingMinor)}</strong></div><p>${esc(x.description || x.phone || "No extra details")}</p><div class="mk-card-meta">Original ${fmt(b.totalMinor)} · Settled ${fmt(b.settledMinor)}</div><div class="mk-card-actions">${payButton}<button class="mk-btn mk-btn-quiet loan-history" data-id="${esc(x.id)}">Payment history</button></div><div class="mk-inline-history hidden" id="loan-history-${esc(x.id)}"></div>`;
+      return card(html, loanTab);
+    }).join("");
+    out.innerHTML = `<div class="mk-tabs"><button type="button" data-loan-tab="borrowed" class="${loanTab === "borrowed" ? "active" : ""}">Money I Borrowed</button><button type="button" data-loan-tab="lent" class="${loanTab === "lent" ? "active" : ""}">Money I Lent</button></div><div class="mk-total-strip"><span>${loanTab === "borrowed" ? "Total I Owe" : "Total Owed to Me"}</span><strong>${fmt(total)}</strong></div>${loanCards || `<div class="mk-empty">No ${loanTab} records yet. Add your first record above.</div>`}`;
+    $$('[data-loan-tab]',out).forEach(b=>b.addEventListener("click",()=>{loanTab=b.dataset.loanTab;render("loans")}));
+    $$(".loan-pay",out).forEach(b=>b.addEventListener("click",()=>{const x=AppLoanService.getById(b.dataset.id);dialog(loanTab==="borrowed"?"Record repayment":"Record amount received",[{name:"amount",label:"Amount (Rs.)",type:"number",required:true,min:"0.01",step:"0.01"},{name:"date",label:"Date",type:"date",value:today()},{name:"note",label:"Note"}],d=>AppLoanService.recordPayment(x.id,Number(d.amount),{date:d.date,note:d.note}))}));
+    $$(".loan-history",out).forEach(b=>b.addEventListener("click",()=>{const h=$(`#loan-history-${b.dataset.id}`,out);if(!h.classList.contains("hidden")){h.classList.add("hidden");h.innerHTML="";return;}const rows=AppLoanService.getPaymentHistory(b.dataset.id);h.innerHTML=rows.length?rows.map(r=>`<div class="mk-ledger-row"><span>${esc(r.date)} ${esc(r.note||"")}</span><strong>${fmt(r.amountMinor)}</strong></div>`).join(""):`<small>No payments recorded.</small>`;h.classList.remove("hidden")}));
   }
-  let initialized=false;
-  function init(){if(initialized)return;initialized=true;addFeatureLinks();addScreens();$$('[data-module]').forEach(b=>b.addEventListener("click",()=>go(b.dataset.module)));if(window.AppCoreReady)definitions.forEach(d=>render(d[0]));}
+  function renderSavings(out, acts) {
+    addAction(acts,"＋ Add Goal",()=>dialog("Create savings goal",[{name:"name",label:"Goal name",required:true,placeholder:"e.g. Emergency fund"},{name:"targetAmount",label:"Target amount (Rs.)",type:"number",required:true,min:"0.01",step:"0.01"},{name:"targetDate",label:"Target date (optional)",type:"date"},{name:"description",label:"Description",type:"textarea"}],d=>AppSavingsService.create({...d,targetAmount:Number(d.targetAmount)})));
+    const goals=AppSavingsService.getAll(true);
+    out.innerHTML=goals.length?goals.map(g=>{const p=AppSavingsService.getProgress(g.id);return card(`<div class="mk-card-top"><div><h3>${esc(g.name)}</h3><small>${esc(g.targetDate||"Savings goal")}</small></div><strong>${p.percentage}%</strong></div><div class="mk-savings-amount"><strong>${fmt(p.savedMinor)}</strong><span>of ${fmt(p.targetMinor)}</span></div><div class="mk-progress"><i style="width:${p.percentage}%"></i></div><p class="mk-card-meta">${fmt(p.remainingMinor)} remaining to reach goal</p><div class="mk-card-actions"><button class="mk-btn mk-btn-primary save-deposit" data-id="${esc(g.id)}">＋ Add money</button><button class="mk-btn mk-btn-quiet save-withdraw" data-id="${esc(g.id)}" ${p.savedMinor<=0?"disabled":""}>Withdraw</button><button class="mk-btn mk-btn-quiet save-history" data-id="${esc(g.id)}">History</button></div><div class="mk-inline-history hidden" id="save-history-${esc(g.id)}"></div>`) }).join(""):`<div class="mk-empty">No savings goals yet. Use Add Goal to get started.</div>`;
+    $$(".save-deposit,.save-withdraw",out).forEach(b=>b.addEventListener("click",()=>{const isIn=b.classList.contains("save-deposit"),g=AppSavingsService.getById(b.dataset.id);dialog(isIn?"Add money to goal":"Withdraw from goal",[{name:"amount",label:"Amount (Rs.)",type:"number",required:true,min:"0.01",step:"0.01"},{name:"date",label:"Date",type:"date",value:today()},{name:"note",label:"Note"}],d=>isIn?AppSavingsService.addMoney(g.id,Number(d.amount),{date:d.date,note:d.note}):AppSavingsService.withdrawMoney(g.id,Number(d.amount),{date:d.date,note:d.note}))}));
+    $$(".save-history",out).forEach(b=>b.addEventListener("click",()=>{const h=$(`#save-history-${b.dataset.id}`,out);if(!h.classList.contains("hidden")){h.classList.add("hidden");h.innerHTML="";return;}const rows=AppSavingsService.getHistory(b.dataset.id);h.innerHTML=rows.length?rows.map(r=>`<div class="mk-ledger-row"><span>${esc(r.date)} · ${esc(r.metadata?.movement||r.title)}</span><strong>${fmt(r.amountMinor)}</strong></div>`).join(""):`<small>No movements yet.</small>`;h.classList.remove("hidden")}));
+  }
+  function renderShops(out, acts) {
+    addAction(acts,"＋ Add Shop",()=>dialog("Add shop",[{name:"name",label:"Shop name",required:true},{name:"phone",label:"Phone (optional)"},{name:"address",label:"Address (optional)"},{name:"openingBalance",label:"Existing balance (Rs.)",type:"number",min:"0",step:"0.01",value:"0"}],d=>AppUdhaarService.createAccount({...d,type:"shop",openingBalance:Number(d.openingBalance||0)})));
+    const shops=AppUdhaarService.getAccountsList();
+    out.innerHTML=shops.length?shops.map(s=>{const b=AppUdhaarService.getBalance(s.id),open=shopOpen===s.id;return card(`<button class="mk-shop-summary" type="button" data-shop="${esc(s.id)}"><span class="mk-shop-icon">🏪</span><span class="mk-shop-name"><strong>${esc(s.name)}</strong><small>${b.purchasesMinor/100?`${fmt(b.purchasesMinor)} purchases`:"Shop ledger"}</small></span><span class="mk-shop-balance"><strong>${fmt(b.remainingMinor)}</strong><small>Outstanding</small></span><span class="mk-chevron">${open?"⌃":"⌄"}</span></button>${open?`<div class="mk-shop-detail"><div class="mk-shop-totals"><span>Purchases <b>${fmt(b.purchasesMinor)}</b></span><span>Payments <b>${fmt(b.paymentsMinor)}</b></span><span>Due <b>${fmt(b.remainingMinor)}</b></span></div><div class="mk-card-actions"><button class="mk-btn mk-btn-primary shop-purchase" data-id="${esc(s.id)}">＋ Add purchase</button><button class="mk-btn mk-btn-pay shop-pay" data-id="${esc(s.id)}" ${b.remainingMinor<=0?"disabled":""}>Pay</button></div><div class="mk-shop-ledger">${AppUdhaarService.getHistory(s.id).map(r=>`<div class="mk-ledger-row"><span><b>${r.type==="purchase"?"Purchase":"Payment"}</b> · ${esc(r.title||r.description||"")}<small>${esc(r.date)}</small></span><strong class="${r.type==="payment"?"mk-paid":""}">${r.type==="payment"?"−":"+"}${fmt(r.amountMinor)}</strong></div>`).join("")||"<small>No shop entries yet.</small>"}</div></div>`:""}`,"mk-shop-card")}).join(""):`<div class="mk-empty">No shops added yet. Add a shop to start its separate ledger.</div>`;
+    $$(".mk-shop-summary",out).forEach(b=>b.addEventListener("click",()=>{shopOpen=shopOpen===b.dataset.shop?null:b.dataset.shop;render("credit")}));
+    $$(".shop-purchase",out).forEach(b=>b.addEventListener("click",()=>dialog("Add shop purchase",[{name:"title",label:"Items / details",required:true,placeholder:"Monthly groceries, tea, etc."},{name:"amount",label:"Amount (Rs.)",type:"number",required:true,min:"0.01",step:"0.01"},{name:"date",label:"Date",type:"date",value:today()},{name:"description",label:"Note"}],d=>AppUdhaarService.addEntry({udhaarAccountId:b.dataset.id,type:"purchase",title:d.title,amount:Number(d.amount),date:d.date,description:d.description}))));
+    $$(".shop-pay",out).forEach(b=>b.addEventListener("click",()=>{const balance=AppUdhaarService.getBalance(b.dataset.id);dialog("Record shop payment",[{name:"amount",label:`Payment (up to ${fmt(balance.remainingMinor)})`,type:"number",required:true,min:"0.01",max:String(balance.remainingMinor/100),step:"0.01"},{name:"date",label:"Payment date",type:"date",value:today()},{name:"description",label:"Payment note"}],d=>AppUdhaarService.addEntry({udhaarAccountId:b.dataset.id,type:"payment",amount:Number(d.amount),date:d.date,description:d.description}))}));
+  }
+  function render(id) {
+    const out=$(`#${id}Content`),acts=$(`#${id}Actions`);if(!out||!acts)return;acts.innerHTML="";
+    try { if(id==="loans")renderLoans(out,acts);else if(id==="savings")renderSavings(out,acts);else if(id==="credit")renderShops(out,acts); }
+    catch(e){out.innerHTML=card(`<p class="mk-error">${esc(e.message||"Could not load this section")}</p>`)}
+  }
+  function renderActive(){const active=$(".mk-module-screen.active");if(active){const id=active.id.replace("screen-module-","");render(id)}}
+  window.MyKhataConfirm = window.MyKhataConfirm || {
+    ask(message, title="Please confirm") {
+      return new Promise(resolve => {
+        let box = document.getElementById("mkActionConfirm");
+        if (!box) {
+          box = document.createElement("div"); box.id = "mkActionConfirm"; box.className = "mk-confirm-backdrop";
+          box.innerHTML = `<section class="mk-confirm-card" role="dialog" aria-modal="true"><h2 class="mk-confirm-title"></h2><p class="mk-confirm-message"></p><div><button type="button" class="mk-btn mk-btn-quiet" data-no>Cancel</button><button type="button" class="mk-btn mk-btn-primary" data-yes>Continue</button></div></section>`;
+          document.body.append(box);
+        }
+        box.querySelector(".mk-confirm-title").textContent = title;
+        box.querySelector(".mk-confirm-message").textContent = message;
+        box.classList.remove("hidden");
+        const finish = value => { box.classList.add("hidden"); box.querySelector("[data-no]").onclick = null; box.querySelector("[data-yes]").onclick = null; resolve(value); };
+        box.querySelector("[data-no]").onclick = () => finish(false);
+        box.querySelector("[data-yes]").onclick = () => finish(true);
+        box.onclick = e => { if (e.target === box) finish(false); };
+      });
+    }
+  };
+  function init(){addShell();}
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);else init();
-  window.addEventListener("mykhata:core-ready",()=>{init();definitions.forEach(d=>render(d[0]));});
+  window.addEventListener("mykhata:core-ready",init);
+  window.MyKhataModules={open:go,refresh:renderActive};
 })();
