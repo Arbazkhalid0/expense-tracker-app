@@ -3,14 +3,18 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>My Khata 3.4.0 | Smart Expense App</title>
+  <title>My Khata 4.3.0 | Smart Finance Ledger</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="css/style.css" />
   <link rel="stylesheet" href="css/redesign.css" />
+  <link rel="stylesheet" href="css/theme-midnight.css" />
 </head>
 <body>
+  <div id="deleteConfirmBackdrop" class="mk-confirm-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="deleteConfirmTitle">
+    <section class="mk-confirm-card"><h2 id="deleteConfirmTitle">Confirm deletion</h2><p data-confirm-message>Are you sure?</p><div><button type="button" class="mk-btn mk-btn-quiet" data-confirm-no>Cancel</button><button type="button" class="mk-btn mk-btn-danger" data-confirm-yes>Delete</button></div></section>
+  </div>
   <div class="mobile-app">
     <!-- Top App Bar -->
     <header class="app-topbar">
@@ -39,7 +43,7 @@
       <section id="screen-home" class="screen active">
         <div class="hero-card">
           <div class="hero-top">
-            <span class="hero-label">Net Balance</span>
+            <span class="hero-label">Available Income</span>
             <span id="budgetBadge" class="hero-badge">Budget: Rs. 0</span>
           </div>
           <div id="heroBalance" class="hero-amount">Rs. 0</div>
@@ -88,7 +92,7 @@
         <div id="categoryRingsMount"></div>
 
         <!-- Kept mounted for renderer compatibility; the activity feed is consolidated into History. -->
-        <div class="section-block home-recent-activity">
+        <div class="section-block home-recent-activity hidden">
           <div class="section-header">
             <h2>Recent Activity</h2>
             <button id="seeAllBtn" class="link-btn" type="button">See All</button>
