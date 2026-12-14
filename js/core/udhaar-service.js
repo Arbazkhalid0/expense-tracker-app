@@ -178,27 +178,9 @@
         throw new Error("Payment exceeds outstanding Udhaar.");
       }
 
-      if (!AppUtils.isNonEmptyString(data.paymentAccountId)) {
-        throw new Error("Select the cash or bank account used for payment.");
-      }
+      // Payment is recorded against the shop ledger. No cash/bank account is selected;
+      // the home balance is adjusted once by the linked payment movement.
 
-      paymentAccount = AppRepositories.forKhata(
-        "accounts",
-        context.khataId
-      ).findById(data.paymentAccountId);
-
-      if (!paymentAccount || paymentAccount.isActive !== true) {
-        throw new Error("Selected payment account is unavailable.");
-      }
-
-      if (paymentAccount.currency !== (context.khata.currency || AppConfig.DEFAULT_CURRENCY)) {
-        throw new Error("Payment account currency does not match Khata currency.");
-      }
-
-      const balance = AppAccountService.getBalance(paymentAccount.id);
-      if (balance.balanceMinor < amountMinor) {
-        throw new Error("Insufficient balance in the selected payment account.");
-      }
     }
 
     let categoryId = null;
@@ -229,7 +211,7 @@
       date: date,
       title: data.title || (data.type === "payment" ? "Payment" : ""),
       description: data.description || "",
-      paymentAccountId: paymentAccount ? paymentAccount.id : null
+      paymentAccountId: null
     });
 
     const entryRepository = getEntries(context.khataId);
@@ -247,11 +229,9 @@
         createdBy: context.user.id,
         type: data.type === "purchase" ? "expense" : "repayment",
         amountMinor: amountMinor,
-        currency: paymentAccount
-          ? paymentAccount.currency
-          : (context.khata.currency || AppConfig.DEFAULT_CURRENCY),
+        currency: context.khata.currency || AppConfig.DEFAULT_CURRENCY,
         categoryId: categoryId,
-        accountId: paymentAccount ? paymentAccount.id : null,
+        accountId: null,
         date: date,
         title: data.type === "purchase"
           ? data.title.trim()
