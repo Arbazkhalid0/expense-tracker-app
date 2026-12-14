@@ -20,21 +20,9 @@
     return AppRepositories.forKhata("transactions", khataId);
   }
 
-  function getMovementAccount(khataId, accountId) {
-    if (!AppUtils.isNonEmptyString(accountId)) {
-      throw new Error("Select the cash or bank account for this savings movement.");
-    }
-
-    const account = AppRepositories.forKhata(
-      "accounts",
-      khataId
-    ).findById(accountId);
-
-    if (!account || account.isActive !== true) {
-      throw new Error("Selected account is unavailable.");
-    }
-
-    return account;
+  function getMovementAccount(khataId) {
+    const context = AppKhataContext.requireContext();
+    return { id: null, currency: context.khata.currency || AppConfig.DEFAULT_CURRENCY };
   }
 
   function createSavingsLedger(context, goal, account, amountMinor, movement, details) {
@@ -195,13 +183,7 @@
     }
 
     details = details || {};
-    const account = getMovementAccount(context.khataId, details.accountId);
-    const accountBalance = AppAccountService.getBalance(account.id);
-
-    if (accountBalance.balanceMinor < amountMinor) {
-      throw new Error("Insufficient balance in the selected account.");
-    }
-
+    const account = getMovementAccount(context.khataId);
     const repository = getRepository(context.khataId);
     const goal = repository.findById(goalId);
 
@@ -285,7 +267,7 @@
     }
 
     details = details || {};
-    const account = getMovementAccount(context.khataId, details.accountId);
+    const account = getMovementAccount(context.khataId);
 
     if (goal.currency && goal.currency !== account.currency) {
       throw new Error("Savings account currency does not match the goal currency.");
