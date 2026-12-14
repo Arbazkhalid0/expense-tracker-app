@@ -188,6 +188,7 @@
     return Object.assign(record, {
       direction: data.direction || "borrowed",
       personName: data.personName || "",
+      phone: data.phone || "",
       amountMinor: data.amountMinor || 0,
       settledAmountMinor: 0,
       currency: data.currency || "PKR",
