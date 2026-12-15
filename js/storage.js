@@ -365,11 +365,13 @@ const AppStorage = (() => {
           }
           let coreDatabase = null;
           if (parsed.coreDatabase !== undefined && parsed.coreDatabase !== null) {
-            const allowedTables = ["users", "khatas", "members", "transactions", "accounts", "categories", "budgets", "savingsGoals", "loans", "udhaarAccounts", "udhaarEntries"];
+            const allowedTables = ["users", "khatas", "members", "transactions", "accounts", "categories", "budgets", "savingsGoals", "loans", "udhaarAccounts", "udhaarEntries", "activityLogs"];
             if (!parsed.coreDatabase || !parsed.coreDatabase.tables ||
-                allowedTables.some((name) => !Array.isArray(parsed.coreDatabase.tables[name]))) {
+                allowedTables.some((name) => name !== "activityLogs" && !Array.isArray(parsed.coreDatabase.tables[name])) ||
+                (parsed.coreDatabase.tables.activityLogs !== undefined && !Array.isArray(parsed.coreDatabase.tables.activityLogs))) {
               throw new Error("The backup contains an invalid Core database.");
             }
+            if (!Array.isArray(parsed.coreDatabase.tables.activityLogs)) parsed.coreDatabase.tables.activityLogs = [];
             coreDatabase = parsed.coreDatabase;
           }
           resolve({
