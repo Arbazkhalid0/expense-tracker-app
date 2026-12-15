@@ -203,6 +203,10 @@
     const q = state.searchQuery.trim().toLowerCase();
 
     return getDisplayRecords().filter((item) => {
+      // Main History is reserved for regular income/expense records.
+      // Loans, savings and shop-ledger movements remain in their own modules
+      // and continue contributing to Home totals and Reports.
+      if (item.linked) return false;
       if (
         state.categoryFilter !== "ALL" &&
         item.category !== state.categoryFilter
