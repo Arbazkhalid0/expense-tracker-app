@@ -16,7 +16,8 @@
     savingsGoals: "savingsGoals",
     loans: "loans",
     udhaarAccounts: "udhaarAccounts",
-    udhaarEntries: "udhaarEntries"
+    udhaarEntries: "udhaarEntries",
+    activityLogs: "activityLogs"
   };
 
   function getTable(tableName) {
@@ -176,6 +177,7 @@
     loans: repositories.loans,
     udhaarAccounts: repositories.udhaarAccounts,
     udhaarEntries: repositories.udhaarEntries,
+    activityLogs: repositories.activityLogs,
     forKhata: forKhata
   });
 
