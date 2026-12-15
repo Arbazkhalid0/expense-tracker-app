@@ -233,7 +233,9 @@ const AppUI = (() => {
     setText("rangeEntriesVal", String(rangeStats.transactionCount));
     const reportLabel = rangeFrom || rangeTo ? `${rangeFrom || "Beginning"} — ${rangeTo || "No end date"}` : "All dates";
     const reportTools = document.querySelector(".report-tools-card .section-header h2");
-    if (reportTools) reportTools.textContent = `Custom Report · ${reportLabel}`;
+    if (reportTools) reportTools.textContent = `Date Range Summary`;
+    const reportPeriod = document.getElementById("reportPeriodDescription");
+    if (reportPeriod) reportPeriod.textContent = `Showing income, spending and linked financial movements for ${reportLabel.toLowerCase()}.`;
     const monthExpenseRecords = (rangeFrom || rangeTo)
       ? rangeRecords.filter((x) => x.type !== "income")
       : expenses.filter((x) => x.date && x.date.slice(0, 7) === monthKey);
@@ -262,6 +264,10 @@ const AppUI = (() => {
       : "-";
 
     const totalExpense = displayedStats.expense;
+    const breakdownSummary = document.getElementById("breakdownSummary");
+    if (breakdownSummary) breakdownSummary.textContent = totalExpense > 0
+      ? `Your expenses are grouped by category. Each percentage shows that category's share of ${formatRs(totalExpense)} total spending.`
+      : "No spending recorded for this period yet. Add an expense to see your category breakdown.";
     const wrap = document.getElementById("analyticsBreakdown");
     wrap.innerHTML = "";
 
@@ -330,6 +336,7 @@ const AppUI = (() => {
     getTodayISO,
     populateCategorySelects,
     renderQuickCategories,
+    renderCategoryDetail,
     renderHome,
     renderHistory,
     renderAnalytics
