@@ -356,6 +356,10 @@
       categoryInput
     );
 
+    // Build the display list before passing it to the category renderer.
+    // Keeping this above the callback setup avoids a temporal-dead-zone error.
+    const displayRecords = getDisplayRecords();
+
     AppUI.renderQuickCategories(
       quickCatsContainer,
       state.categories,
@@ -367,7 +371,6 @@
     );
     renderSelectedCategory();
 
-    const displayRecords = getDisplayRecords();
     AppUI.renderHome(
       displayRecords,
       state.budget,
