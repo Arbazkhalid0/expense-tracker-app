@@ -47,8 +47,28 @@ html,body{background:var(--mk-paper)!important;color:var(--mk-ink)!important}bod
 .mk-goal-top-actions .mk-btn { min-width:38px; padding:7px 10px; }
 .mk-card-actions .mk-btn:disabled { opacity:.45; cursor:not-allowed; }
 
-/* Category-ledger home experience */
-.category-hub{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}.category-hub-card{display:flex;flex-direction:column;align-items:flex-start;gap:5px;min-height:132px;padding:14px;border:1px solid var(--mk-line);border-radius:18px;background:#fff;color:var(--mk-ink);text-align:left;box-shadow:var(--mk-shadow)}.category-hub-icon{width:34px;height:34px;display:grid;place-items:center;border-radius:12px;background:var(--mk-green-soft);font-size:18px}.category-hub-name{font-size:13px;font-weight:800}.category-hub-total{font-size:14px;color:var(--mk-navy)}.category-hub-count{font-size:10px;color:var(--mk-muted)}.category-hub-open{margin-top:5px;font-size:10px;font-weight:800;color:var(--mk-blue)}.category-detail-panel{margin-top:14px;padding:15px;border:1px solid var(--mk-line);border-radius:20px;background:#fff;box-shadow:var(--mk-shadow)}.category-detail-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}.category-detail-head h3{margin:3px 0 5px;font-size:17px;color:var(--mk-navy)}.category-detail-head small{color:var(--mk-muted);font-size:10px}.category-detail-total{font-size:13px;color:var(--mk-green)}.category-detail-actions{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:13px;font-size:10px;color:var(--mk-muted)}.category-detail-actions .primary-btn{padding:10px 13px;border:0;border-radius:12px}.category-record-list{margin-bottom:0}@media(max-width:360px){.category-hub{gap:7px}.category-hub-card{padding:11px;min-height:122px}}
+/* Compact category tiles with details expanding inside the selected tile. */
+.category-hub{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;align-items:start}
+.category-hub-item{min-width:0;border-radius:16px;}
+.category-hub-item.is-expanded{grid-column:1/-1;}
+.category-hub-card.category-hub-simple{width:100%;min-height:66px;display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:10px;padding:9px 12px;border:1px solid var(--mk-line);border-radius:15px;background:#fff;color:var(--mk-ink);text-align:left;box-shadow:var(--mk-shadow);cursor:pointer}
+.category-hub-simple .category-hub-icon{width:36px;height:36px;flex:0 0 36px;display:grid;place-items:center;border-radius:11px;background:var(--mk-green-soft);font-size:18px}
+.category-hub-simple .category-hub-name{font-size:12px;font-weight:800;line-height:1.2}
+.category-hub-item.is-expanded .category-hub-card{border-color:var(--mk-blue);border-bottom-left-radius:0;border-bottom-right-radius:0;box-shadow:none}
+.category-inline-detail{padding:12px;border:1px solid var(--mk-blue);border-top:0;border-radius:0 0 15px 15px;background:#fff;box-shadow:var(--mk-shadow)}
+.category-detail-head{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.category-detail-head h3{margin:2px 0 4px;font-size:15px;color:var(--mk-navy)}
+.category-detail-head small{color:var(--mk-muted);font-size:10px}
+.category-detail-total{font-size:12px;color:var(--mk-green)}
+.category-detail-head .category-close{padding:7px 10px;min-height:34px;font-size:11px}
+.category-detail-actions{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:10px 0;font-size:10px;color:var(--mk-muted)}
+.category-detail-actions .primary-btn{padding:9px 12px;border:0;border-radius:10px;font-size:11px}
+.category-record-list{margin:0;padding:0;display:grid;gap:7px}
+.category-record-list .tx-item{padding:9px 0;border-bottom:1px solid var(--mk-line)}
+.category-record-list .tx-item:last-child{border-bottom:0}
+.category-record-list .tx-actions{display:flex;gap:5px}
+.category-empty{margin:8px 0 0;padding:18px 10px;font-size:12px}
+@media(max-width:360px){.category-hub{gap:7px}.category-hub-card.category-hub-simple{min-height:60px;padding:8px}.category-hub-simple .category-hub-icon{width:32px;height:32px;flex-basis:32px}}
 
 /* Simple home controls: income editing stays inside the blue balance card. */
 .hero-income-actions{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;position:relative;z-index:2;margin-top:12px}
