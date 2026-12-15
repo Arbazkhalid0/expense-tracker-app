@@ -20,7 +20,8 @@
     historyFromDate: "",
     historyToDate: "",
     reportFromDate: "",
-    reportToDate: ""
+    reportToDate: "",
+    activeCategory: null
   };
 
   const sheetBackdrop = document.getElementById("entrySheetBackdrop");
@@ -335,6 +336,17 @@
     }));
   }
 
+  function renderSelectedCategory() {
+    const panel = document.getElementById("categoryDetailPanel");
+    if (!panel) return;
+    if (!state.activeCategory) { panel.classList.add("hidden"); panel.innerHTML = ""; return; }
+    AppUI.renderCategoryDetail(panel, state.activeCategory, state.expenses,
+      () => openEntrySheet(state.activeCategory, null, "expense"),
+      handleEdit, handleDelete,
+      () => { state.activeCategory = null; panel.classList.add("hidden"); panel.innerHTML = ""; }
+    );
+  }
+
   function refreshApp() {
     updateKhataHeaderTitle();
 
@@ -347,8 +359,13 @@
     AppUI.renderQuickCategories(
       quickCatsContainer,
       state.categories,
-      (cat) => openEntrySheet(cat)
+      (cat) => {
+        state.activeCategory = cat;
+        renderSelectedCategory();
+      },
+      displayRecords
     );
+    renderSelectedCategory();
 
     const displayRecords = getDisplayRecords();
     AppUI.renderHome(
@@ -363,8 +380,6 @@
       handleEdit,
       handleDelete
     );
-
-    renderActivityLog();
 
     AppUI.renderAnalytics(
       displayRecords,
@@ -699,6 +714,10 @@
     .addEventListener("click", () => {
       openEntrySheet("Income", null, "income");
     });
+
+  document.getElementById("quickIncomeOpenBtn2")?.addEventListener("click", () => {
+    openEntrySheet("Income", null, "income");
+  });
 
   document
     .getElementById("fabAddBtn")
