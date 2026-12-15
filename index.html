@@ -74,14 +74,12 @@
               </div>
             </div>
           </div>
-          <button id="quickIncomeOpenBtn" class="hero-income-action" type="button"><span aria-hidden="true">＋</span> Add Income</button>
+          <div class="hero-income-actions">
+            <button id="quickIncomeOpenBtn" class="hero-income-action" type="button"><span aria-hidden="true">＋</span> Add Income</button>
+            <button id="editIncomeOpenBtn" class="hero-income-edit" type="button">Edit Income</button>
+          </div>
+          <div id="heroIncomeEditor" class="hero-income-editor hidden" aria-live="polite"></div>
         </div>
-
-        <section class="home-income-panel" aria-labelledby="homeIncomeHeading">
-          <div class="section-header"><h3 id="homeIncomeHeading">Recent Income</h3><button id="quickIncomeOpenBtn2" class="link-btn" type="button">＋ Add</button></div>
-          <ul id="homeIncomeList" class="tx-list"></ul>
-          <p id="homeIncomeEmpty" class="home-income-empty">No income entries yet. Add your first income above.</p>
-        </section>
 
         <!-- Category management -->
         <div class="section-block">
