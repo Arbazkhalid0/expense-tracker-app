@@ -150,7 +150,8 @@
       <!-- ================= SCREEN 3: ANALYTICS ================= -->
       <section id="screen-analytics" class="screen">
         <div class="white-card report-tools-card">
-          <div class="section-header"><h2>Custom Report</h2><button id="printReportBtn" class="secondary-btn" type="button">Print / Save PDF</button></div>
+          <div class="section-header"><h2>Date Range Summary</h2><button id="printReportBtn" class="secondary-btn" type="button">Print / Save PDF</button></div>
+          <p id="reportPeriodDescription" class="card-sub">Choose dates to review income, spending and linked financial movements.</p>
           <div class="filter-row date-filter-row">
             <label>From <input id="reportFromDate" type="date" aria-label="Report from date"></label>
             <label>To <input id="reportToDate" type="date" aria-label="Report to date"></label>
@@ -188,6 +189,7 @@
           <div class="section-header">
             <h2>Spending by Category</h2>
           </div>
+          <p id="breakdownSummary" class="card-sub">Each category shows its share of total spending.</p>
           <div id="analyticsBreakdown" class="breakdown-wrap"></div>
         </div>
       </section>
