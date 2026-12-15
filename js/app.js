@@ -370,8 +370,7 @@
       (cat) => {
         state.activeCategory = cat;
         renderSelectedCategory();
-      },
-      displayRecords
+      }
     );
     renderSelectedCategory();
 
@@ -722,8 +721,12 @@
       openEntrySheet("Income", null, "income");
     });
 
-  document.getElementById("quickIncomeOpenBtn2")?.addEventListener("click", () => {
-    openEntrySheet("Income", null, "income");
+  document.getElementById("editIncomeOpenBtn")?.addEventListener("click", () => {
+    const panel = document.getElementById("heroIncomeEditor");
+    if (!panel) return;
+    const opening = panel.classList.contains("hidden");
+    panel.classList.toggle("hidden", !opening);
+    if (opening) AppUI.renderIncomeEditor(panel, getDisplayRecords(), handleEdit, handleDelete);
   });
 
   document
