@@ -52,29 +52,41 @@ const AppUI = (() => {
     }
   }
 
-  function renderQuickCategories(container, categories, onQuickSelect) {
+  function renderQuickCategories(container, categories, onQuickSelect, records = []) {
+    if (!container) return;
     container.innerHTML = "";
-    const visibleCats = categories.filter((c) => c !== "Income").slice(0, 8);
-
-    visibleCats.forEach((cat) => {
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "quick-cat-btn";
-
-      const icon = document.createElement("span");
-      icon.className = "q-icon";
-      icon.textContent = getIcon(cat);
-
-      const label = document.createElement("span");
-      label.textContent = cat;
-
-      btn.append(icon, label);
-      btn.addEventListener("click", () => onQuickSelect(cat));
-      container.appendChild(btn);
+    const visibleCats = categories.filter(c => c !== "Income");
+    visibleCats.forEach(cat => {
+      const rows = records.filter(x => x.type !== "income" && x.category === cat);
+      const total = rows.reduce((sum, x) => sum + Number(x.amount || 0), 0);
+      const card = document.createElement("button");
+      card.type = "button";
+      card.className = "category-hub-card";
+      card.innerHTML = `<span class="category-hub-icon">${getIcon(cat)}</span><span class="category-hub-name"></span><strong class="category-hub-total"></strong><small class="category-hub-count"></small><span class="category-hub-open">View details →</span>`;
+      card.querySelector(".category-hub-name").textContent = cat;
+      card.querySelector(".category-hub-total").textContent = formatRs(total);
+      card.querySelector(".category-hub-count").textContent = `${rows.length} records`;
+      card.addEventListener("click", () => onQuickSelect(cat));
+      container.appendChild(card);
     });
   }
 
-  function createRecordRow(item, onEdit, onDelete) {
+  function renderCategoryDetail(panel, category, records, onAdd, onEdit, onDelete, onClose) {
+    if (!panel) return;
+    const rows = records.filter(x => x.type !== "income" && x.category === category).sort((a,b) => String(b.date).localeCompare(String(a.date)));
+    const total = rows.reduce((sum,x) => sum + Number(x.amount || 0),0);
+    panel.innerHTML = `<div class="category-detail-head"><div><small>Category ledger</small><h3 class="category-detail-title"></h3><strong class="category-detail-total"></strong></div><button type="button" class="secondary-btn category-close">Close</button></div><div class="category-detail-actions"><button type="button" class="primary-btn category-add">＋ Add expense</button><span>${rows.length} entries</span></div><ul class="tx-list category-record-list"></ul><p class="empty-box category-empty hidden">No expenses in this category yet.</p>`;
+    panel.querySelector(".category-detail-title").textContent = category;
+    panel.querySelector(".category-detail-total").textContent = `Total spent ${formatRs(total)}`;
+    panel.querySelector(".category-add").addEventListener("click", onAdd);
+    panel.querySelector(".category-close").addEventListener("click", onClose);
+    const list = panel.querySelector(".category-record-list");
+    rows.forEach(item => list.appendChild(createRecordRow(item,onEdit,onDelete,true)));
+    panel.querySelector(".category-empty").classList.toggle("hidden", rows.length > 0);
+    panel.classList.remove("hidden");
+  }
+
+  function createRecordRow(item, onEdit, onDelete, showActions = true) {
     const isIncome = item.type === "income";
     const li = document.createElement("li");
     li.className = "tx-item";
@@ -112,7 +124,7 @@ const AppUI = (() => {
     const actions = document.createElement("div");
     actions.className = "tx-actions";
 
-    if (!item.linked) {
+    if (showActions && !item.linked) {
     const editBtn = document.createElement("button");
     editBtn.type = "button";
     editBtn.className = "mini-action";
@@ -170,16 +182,18 @@ const AppUI = (() => {
 
     const recentList = document.getElementById("recentExpenseList");
     const homeEmpty = document.getElementById("homeEmptyState");
-    recentList.innerHTML = "";
-
+    const incomeList = document.getElementById("homeIncomeList");
+    if (recentList) recentList.innerHTML = "";
+    if (incomeList) incomeList.innerHTML = "";
     const recentItems = records.slice(0, 5);
-    if (recentItems.length === 0) {
-      homeEmpty.classList.remove("hidden");
-    } else {
-      homeEmpty.classList.add("hidden");
-      recentItems.forEach((item) => {
-        recentList.appendChild(createRecordRow(item, onEdit, onDelete));
-      });
+    if (homeEmpty) homeEmpty.classList.toggle("hidden", recentItems.length > 0);
+    if (recentList) recentItems.forEach((item) => recentList.appendChild(createRecordRow(item, onEdit, onDelete)));
+    if (incomeList) {
+      const incomes = records.filter(x => x.type === "income" && !x.linked).slice(0, 8);
+      incomeList.innerHTML = "";
+      incomes.forEach(item => incomeList.appendChild(createRecordRow(item, onEdit, onDelete)));
+      const empty = document.getElementById("homeIncomeEmpty");
+      if (empty) empty.classList.toggle("hidden", incomes.length > 0);
     }
   }
 
@@ -201,7 +215,7 @@ const AppUI = (() => {
 
     empty.classList.add("hidden");
     filteredItems.forEach((item) => {
-      list.appendChild(createRecordRow(item, onEdit, onDelete));
+      list.appendChild(createRecordRow(item, onEdit, onDelete, false));
     });
   }
 
