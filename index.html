@@ -111,36 +111,23 @@
 
       <!-- ================= SCREEN 2: HISTORY ================= -->
       <section id="screen-history" class="screen">
-        <div class="search-bar-wrap">
-          <input id="historySearchInput" type="search" placeholder="Search title, note, or amount..." />
-        </div>
-
-        <div class="filter-pills" id="timeFilterGroup">
-          <button class="pill-btn active" type="button" data-time="ALL">All</button>
-          <button class="pill-btn" type="button" data-time="TODAY">Today</button>
-          <button class="pill-btn" type="button" data-time="WEEK">This Week</button>
-          <button class="pill-btn" type="button" data-time="MONTH">This Month</button>
-        </div>
-
-        <div class="filter-row date-filter-row">
-          <label>From <input id="historyFromDate" type="date" aria-label="History from date"></label>
-          <label>To <input id="historyToDate" type="date" aria-label="History to date"></label>
-          <button id="historyDateClearBtn" class="secondary-btn" type="button">Clear dates</button>
-        </div>
-        <div class="filter-row">
-          <select id="historyTypeFilter" class="clean-select" aria-label="Record type">
-            <option value="ALL">All Records</option>
-            <option value="EXPENSE">Expenses</option>
-            <option value="INCOME">Income</option>
-          </select>
-          <select id="historyCategoryFilter" class="clean-select" aria-label="Category"></select>
-          <span id="filteredTotalBadge" class="total-chip">Rs. 0</span>
-          <button id="exportFilteredCsvBtn" class="secondary-btn" type="button">Export filtered CSV</button>
-        </div>
-
-        <ul id="fullExpenseList" class="tx-list"></ul>
-        <div id="historyEmptyState" class="empty-box hidden">
-          <p>No records match the selected filters.</p>
+        <div class="history-simple-card white-card">
+          <div class="history-simple-head">
+            <div>
+              <h2>History</h2>
+              <p class="card-sub">A separate activity record. Clearing this list never changes your income, expenses, balance or reports.</p>
+            </div>
+            <button id="clearHistoryBtn" class="secondary-btn history-clear-btn" type="button">Clear history</button>
+          </div>
+          <div class="history-count-row">
+            <span id="historyEntryCount">0 entries</span>
+            <span>Financial records stay safe</span>
+          </div>
+          <ul id="activityLogList" class="tx-list history-activity-list"></ul>
+          <div id="activityLogEmpty" class="empty-box">
+            <p>No history entries yet.</p>
+            <small>New income and expense activity will appear here.</small>
+          </div>
         </div>
       </section>
 
