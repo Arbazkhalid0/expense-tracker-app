@@ -18,7 +18,8 @@
     "savingsGoals",
     "loans",
     "udhaarAccounts",
-    "udhaarEntries"
+    "udhaarEntries",
+    "activityLogs"
   ];
 
   let database = null;
@@ -32,7 +33,7 @@
     });
 
     return {
-      version: 1,
+      version: 2,
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
       tables: tables
@@ -50,7 +51,10 @@
     }
 
     return TABLES.every(function (table) {
-      return Array.isArray(data.tables[table]);
+      // activityLogs was added in v2; older backups remain valid and are migrated on import.
+      return table === "activityLogs"
+        ? data.tables[table] === undefined || Array.isArray(data.tables[table])
+        : Array.isArray(data.tables[table]);
     });
   }
 
@@ -85,6 +89,13 @@
 
       if (savedData) {
         const parsedData = JSON.parse(savedData);
+
+        // Non-destructive schema migration: add the activity log table to older databases.
+        if (parsedData && parsedData.tables && !Array.isArray(parsedData.tables.activityLogs)) {
+          parsedData.tables.activityLogs = [];
+          parsedData.version = Math.max(Number(parsedData.version) || 1, 2);
+          localStorage.setItem(DATABASE_KEY, JSON.stringify(parsedData));
+        }
 
         if (!validateDatabase(parsedData)) {
           throw new Error("Invalid database structure.");
@@ -273,7 +284,7 @@
     }
     const clean = createEmptyDatabase();
     TABLES.forEach(function (table) {
-      const rows = data.tables[table];
+      const rows = Array.isArray(data.tables[table]) ? data.tables[table] : [];
       if (!Array.isArray(rows) || rows.some(function (row) {
         return !row || typeof row !== "object" || Array.isArray(row) ||
           typeof row.id !== "string" || !row.id.trim();
