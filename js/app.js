@@ -295,6 +295,7 @@
       return;
     }
 
+    if (window.AppActivityLog) AppActivityLog.record("transaction:deleted", { category: record.category, title: record.title, detail: `${record.type} · Rs. ${Number(record.amount).toLocaleString("en-PK")}`, recordId: record.id });
     refreshApp();
     showToast("Record deleted", "Undo", () => {
       if (state.expenses.some((item) => item.id === record.id)) return;
@@ -305,10 +306,33 @@
         showToast("Undo failed. Existing data was kept.");
         return;
       }
+      if (window.AppActivityLog) AppActivityLog.record("transaction:restored", { category: record.category, title: record.title, detail: `${record.type} · Rs. ${Number(record.amount).toLocaleString("en-PK")}`, recordId: record.id });
       refreshApp();
       showToast("Record restored");
     });
     }
+  }
+
+  function renderActivityLog() {
+    const list = document.getElementById("activityLogList");
+    const empty = document.getElementById("activityLogEmpty");
+    const filter = document.getElementById("activityCategoryFilter");
+    if (!list || !window.AppActivityLog) return;
+    const all = AppActivityLog.getAll();
+    const selected = filter ? filter.value : "ALL";
+    const categories = [...new Set(all.map(x => x.category).filter(Boolean))].sort();
+    if (filter) {
+      const previous = filter.value || "ALL";
+      filter.innerHTML = '<option value="ALL">All activity categories</option>' + categories.map(c => `<option value="${String(c).replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]))}">${String(c).replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]))}</option>`).join("");
+      filter.value = categories.includes(previous) ? previous : "ALL";
+    }
+    const rows = all.filter(x => !filter || filter.value === "ALL" || x.category === filter.value);
+    list.innerHTML = rows.map(x => `<li class="tx-item"><div class="tx-left"><span class="tx-title">${String(x.title || x.action).replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]))}</span><span class="tx-sub">${String(x.category || "General")} · ${new Date(x.createdAt).toLocaleString()}</span>${x.detail ? `<span class="tx-sub">${String(x.detail).replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]))}</span>` : ""}</div><button type="button" class="mini-action del activity-remove" data-id="${x.id}">Remove</button></li>`).join("");
+    if (empty) empty.classList.toggle("hidden", rows.length > 0);
+    list.querySelectorAll(".activity-remove").forEach(btn => btn.addEventListener("click", async () => {
+      const ok = window.MyKhataConfirm ? await MyKhataConfirm.ask("Remove this activity entry only? Financial records will remain unchanged.", "Remove activity") : false;
+      if (ok) { AppActivityLog.remove(btn.dataset.id); renderActivityLog(); }
+    }));
   }
 
   function refreshApp() {
@@ -339,6 +363,8 @@
       handleEdit,
       handleDelete
     );
+
+    renderActivityLog();
 
     AppUI.renderAnalytics(
       displayRecords,
@@ -801,8 +827,27 @@
       return;
     }
 
+    if (window.AppActivityLog) {
+      const changed = state.expenses.find(x => x.id === (state.editingId || (state.expenses[0] && state.expenses[0].id)));
+      AppActivityLog.record(state.editingId ? "transaction:updated" : "transaction:created", {
+        category, title, detail: `${state.recordType} · Rs. ${normalizedAmount.toLocaleString("en-PK")}`,
+        recordId: changed && changed.id
+      });
+    }
     closeEntrySheet();
     refreshApp();
+  });
+
+  document.getElementById("activityCategoryFilter")?.addEventListener("change", renderActivityLog);
+  document.getElementById("clearActivityLogBtn")?.addEventListener("click", async () => {
+    const ok = window.MyKhataConfirm ? await MyKhataConfirm.ask("Clear the Activity Log only? Income, expenses, category records, balances and reports will not change.", "Clear activity log") : false;
+    if (ok && window.AppActivityLog) { const n=AppActivityLog.clear(); renderActivityLog(); showToast(`${n} activity entries removed`); }
+  });
+  document.getElementById("clearActivityCategoryBtn")?.addEventListener("click", async () => {
+    const category=document.getElementById("activityCategoryFilter")?.value || "ALL";
+    if(category === "ALL") { showToast("Choose a category first"); return; }
+    const ok = window.MyKhataConfirm ? await MyKhataConfirm.ask(`Clear activity entries for ${category} only? Financial records will remain unchanged.`, "Clear category activity") : false;
+    if(ok && window.AppActivityLog) { const n=AppActivityLog.clear(category); renderActivityLog(); showToast(`${n} entries removed from activity log`); }
   });
 
   /* Filters */
@@ -976,6 +1021,7 @@
       }
 
       customCategoryInput.value = "";
+      if (window.AppActivityLog) AppActivityLog.record("category:created", { category: name, title: `Category added · ${name}` });
       refreshApp();
       showToast("Category added");
     });
