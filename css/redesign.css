@@ -85,3 +85,21 @@ html,body{background:var(--mk-paper)!important;color:var(--mk-ink)!important}bod
 .category-hub-card.category-hub-simple{min-height:88px;align-items:center;justify-content:center;gap:8px;padding:12px;text-align:center}
 .category-hub-simple .category-hub-icon{width:40px;height:40px;font-size:20px}
 .category-hub-simple .category-hub-name{font-size:13px}
+
+/* Simplified independent History screen */
+.history-simple-card { padding: 18px; }
+.history-simple-head { display:flex; align-items:flex-start; justify-content:space-between; gap:14px; }
+.history-simple-head h2 { margin:0; font-size:1.08rem; }
+.history-simple-head .card-sub { margin:7px 0 0; max-width:34rem; line-height:1.5; }
+.history-clear-btn { flex:0 0 auto; white-space:nowrap; min-height:42px; }
+.history-clear-btn:disabled { opacity:.45; cursor:not-allowed; }
+.history-count-row { display:flex; align-items:center; justify-content:space-between; gap:10px; margin:18px 0 10px; padding:10px 12px; border-radius:12px; background:rgba(30,58,95,.06); color:var(--text-muted, #77808d); font-size:.78rem; }
+.history-activity-list { margin:0; padding:0; list-style:none; }
+.history-activity-item { margin:0 0 9px; }
+.history-simple-card > .empty-box { margin-top:10px; }
+@media (max-width:420px) {
+  .history-simple-card { padding:14px; }
+  .history-simple-head { align-items:center; }
+  .history-simple-head .card-sub { font-size:.78rem; }
+  .history-clear-btn { padding:9px 11px; font-size:.78rem; }
+}
