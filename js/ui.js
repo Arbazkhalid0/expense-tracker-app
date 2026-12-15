@@ -52,13 +52,17 @@ const AppUI = (() => {
     }
   }
 
-  function renderQuickCategories(container, categories, onQuickSelect) {
+  function renderQuickCategories(container, categories, onQuickSelect, records = [], activeCategory = null, onAdd = () => {}, onEdit = () => {}, onDelete = () => {}) {
     if (!container) return;
     container.innerHTML = "";
     categories.filter(c => c !== "Income").forEach(cat => {
+      const wrap = document.createElement("section");
+      wrap.className = `category-hub-item${activeCategory === cat ? " is-expanded" : ""}`;
       const card = document.createElement("button");
       card.type = "button";
       card.className = "category-hub-card category-hub-simple";
+      card.setAttribute("aria-expanded", activeCategory === cat ? "true" : "false");
+      card.setAttribute("aria-label", `${cat} category details`);
       const icon = document.createElement("span");
       icon.className = "category-hub-icon";
       icon.textContent = getIcon(cat);
@@ -66,9 +70,16 @@ const AppUI = (() => {
       name.className = "category-hub-name";
       name.textContent = cat;
       card.append(icon, name);
-      card.setAttribute("aria-label", `${cat} category details`);
       card.addEventListener("click", () => onQuickSelect(cat));
-      container.appendChild(card);
+      wrap.appendChild(card);
+
+      if (activeCategory === cat) {
+        const detail = document.createElement("div");
+        detail.className = "category-inline-detail";
+        renderCategoryDetail(detail, cat, records, () => onAdd(cat), onEdit, onDelete, () => onQuickSelect(cat));
+        wrap.appendChild(detail);
+      }
+      container.appendChild(wrap);
     });
   }
 
@@ -106,7 +117,7 @@ const AppUI = (() => {
     if (!panel) return;
     const rows = records.filter(x => x.type !== "income" && x.category === category).sort((a,b) => String(b.date).localeCompare(String(a.date)));
     const total = rows.reduce((sum,x) => sum + Number(x.amount || 0),0);
-    panel.innerHTML = `<div class="category-detail-head"><div><small>Category ledger</small><h3 class="category-detail-title"></h3><strong class="category-detail-total"></strong></div><button type="button" class="secondary-btn category-close">Close</button></div><div class="category-detail-actions"><button type="button" class="primary-btn category-add">＋ Add expense</button><span>${rows.length} entries</span></div><ul class="tx-list category-record-list"></ul><p class="empty-box category-empty hidden">No expenses in this category yet.</p>`;
+    panel.innerHTML = `<div class="category-detail-head"><div><small>Category expenses</small><h3 class="category-detail-title"></h3><strong class="category-detail-total"></strong></div><button type="button" class="secondary-btn category-close" aria-label="Collapse category">Close</button></div><div class="category-detail-actions"><button type="button" class="primary-btn category-add">＋ Add expense</button><span class="category-entry-count">${rows.length} entries</span></div><ul class="tx-list category-record-list"></ul><p class="empty-box category-empty hidden">No expenses in this category yet.</p>`;
     panel.querySelector(".category-detail-title").textContent = category;
     panel.querySelector(".category-detail-total").textContent = `Total spent ${formatRs(total)}`;
     panel.querySelector(".category-add").addEventListener("click", onAdd);
