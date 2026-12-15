@@ -233,6 +233,7 @@
 
     AppEvents.emit("transaction:updated", {
       transactionId: transactionId,
+      record: updated,
       khataId: context.khataId
     });
 
@@ -273,6 +274,7 @@
     if (deleted) {
       AppEvents.emit("transaction:deleted", {
         transactionId: transactionId,
+        record: existing,
         khataId: context.khataId
       });
     }
