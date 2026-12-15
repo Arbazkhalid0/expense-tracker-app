@@ -20,7 +20,7 @@
       title: String(enriched.title || describe(action, enriched)).slice(0, 160),
       detail: String(enriched.detail || "").slice(0, 500),
       recordId: safe.recordId || safe.transactionId || safe.loanId || safe.goalId || safe.accountId || null,
-      createdAt: new Date().toISOString(), date: AppUtils.getToday()
+      createdAt: new Date().toISOString(), date: String(safe.date || AppUtils.getToday())
     });
   }
   function enrich(action, d) {
