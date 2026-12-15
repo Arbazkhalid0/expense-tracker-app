@@ -77,7 +77,13 @@
           <button id="quickIncomeOpenBtn" class="hero-income-action" type="button"><span aria-hidden="true">＋</span> Add Income</button>
         </div>
 
-        <!-- Quick Category Shortcuts -->
+        <section class="home-income-panel" aria-labelledby="homeIncomeHeading">
+          <div class="section-header"><h3 id="homeIncomeHeading">Recent Income</h3><button id="quickIncomeOpenBtn2" class="link-btn" type="button">＋ Add</button></div>
+          <ul id="homeIncomeList" class="tx-list"></ul>
+          <p id="homeIncomeEmpty" class="home-income-empty">No income entries yet. Add your first income above.</p>
+        </section>
+
+        <!-- Category management -->
         <div class="section-block">
           <div class="section-header">
             <h2>Quick Add</h2>
@@ -85,7 +91,8 @@
               <button id="openTrendChartBtn" class="link-btn" type="button">📈 Trend Chart</button>
             </div>
           </div>
-          <div id="quickCatsContainer" class="quick-cats"></div>
+          <div id="quickCatsContainer" class="category-hub"></div>
+          <div id="categoryDetailPanel" class="category-detail-panel hidden" aria-live="polite"></div>
         </div>
 
         <!-- Category Circular Rings -->
@@ -135,12 +142,6 @@
         </div>
 
         <ul id="fullExpenseList" class="tx-list"></ul>
-        <section id="activityLogPanel" class="white-card" style="margin-top:22px">
-          <div class="section-header"><div><h2>Activity Log</h2><small>Changes and actions, separate from financial records</small></div><button id="clearActivityLogBtn" class="secondary-btn" type="button">Clear log</button></div>
-          <div class="filter-row"><select id="activityCategoryFilter" class="clean-select" aria-label="Activity category"><option value="ALL">All activity categories</option></select><button id="clearActivityCategoryBtn" class="secondary-btn" type="button">Clear this category</button></div>
-          <ul id="activityLogList" class="tx-list"></ul>
-          <p id="activityLogEmpty" class="empty-box hidden">No activity recorded yet.</p>
-        </section>
         <div id="historyEmptyState" class="empty-box hidden">
           <p>No records match the selected filters.</p>
         </div>
