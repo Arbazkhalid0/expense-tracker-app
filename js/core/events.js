@@ -39,9 +39,7 @@
   function emit(eventName, data = null) {
     const listeners = events.get(eventName);
 
-    if (!listeners) return;
-
-    listeners.forEach(function (callback) {
+    if (listeners) listeners.forEach(function (callback) {
       try {
         callback(data);
       } catch (error) {
@@ -52,6 +50,12 @@
         );
       }
     });
+
+    // Activity logging is intentionally separate from financial records.
+    if (window.AppActivityLog && /^(transaction:|loan:|savings:|udhaar:|category:)/.test(String(eventName))) {
+      try { window.AppActivityLog.record(eventName, data || {}); }
+      catch (error) { console.warn("Activity log could not be saved", error); }
+    }
   }
 
   function once(eventName, callback) {
