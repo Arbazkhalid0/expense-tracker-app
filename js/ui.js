@@ -25,31 +25,29 @@ const AppUI = (() => {
   }
 
   function populateCategorySelects(categories, historyFilterSelect, formCategorySelect) {
-    const currentFilter = historyFilterSelect.value || "ALL";
-    const currentFormVal = formCategorySelect.value;
+    const currentFilter = historyFilterSelect ? (historyFilterSelect.value || "ALL") : "ALL";
+    const currentFormVal = formCategorySelect ? formCategorySelect.value : "";
 
-    historyFilterSelect.innerHTML = `<option value="ALL">All Categories</option>`;
-    formCategorySelect.innerHTML = "";
+    if (historyFilterSelect) historyFilterSelect.innerHTML = `<option value="ALL">All Categories</option>`;
+    if (formCategorySelect) formCategorySelect.innerHTML = "";
 
     categories.forEach((cat) => {
-      const optFilter = document.createElement("option");
-      optFilter.value = cat;
-      optFilter.textContent = cat;
-      historyFilterSelect.appendChild(optFilter);
-
-      const optForm = document.createElement("option");
-      optForm.value = cat;
-      optForm.textContent = cat;
-      formCategorySelect.appendChild(optForm);
+      if (historyFilterSelect) {
+        const optFilter = document.createElement("option");
+        optFilter.value = cat;
+        optFilter.textContent = cat;
+        historyFilterSelect.appendChild(optFilter);
+      }
+      if (formCategorySelect) {
+        const optForm = document.createElement("option");
+        optForm.value = cat;
+        optForm.textContent = cat;
+        formCategorySelect.appendChild(optForm);
+      }
     });
 
-    historyFilterSelect.value = categories.includes(currentFilter) || currentFilter === "ALL"
-      ? currentFilter
-      : "ALL";
-
-    if (categories.includes(currentFormVal)) {
-      formCategorySelect.value = currentFormVal;
-    }
+    if (historyFilterSelect) historyFilterSelect.value = categories.includes(currentFilter) || currentFilter === "ALL" ? currentFilter : "ALL";
+    if (formCategorySelect && categories.includes(currentFormVal)) formCategorySelect.value = currentFormVal;
   }
 
   function renderQuickCategories(container, categories, onQuickSelect, records = [], activeCategory = null, onAdd = () => {}, onEdit = () => {}, onDelete = () => {}) {
