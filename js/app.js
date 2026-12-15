@@ -340,16 +340,6 @@
     }));
   }
 
-  function renderSelectedCategory() {
-    const panel = document.getElementById("categoryDetailPanel");
-    if (!panel) return;
-    if (!state.activeCategory) { panel.classList.add("hidden"); panel.innerHTML = ""; return; }
-    AppUI.renderCategoryDetail(panel, state.activeCategory, state.expenses,
-      () => openEntrySheet(state.activeCategory, null, "expense"),
-      handleEdit, handleDelete,
-      () => { state.activeCategory = null; panel.classList.add("hidden"); panel.innerHTML = ""; }
-    );
-  }
 
   function refreshApp() {
     updateKhataHeaderTitle();
@@ -368,11 +358,15 @@
       quickCatsContainer,
       state.categories,
       (cat) => {
-        state.activeCategory = cat;
-        renderSelectedCategory();
-      }
+        state.activeCategory = state.activeCategory === cat ? null : cat;
+        refreshApp();
+      },
+      state.expenses,
+      state.activeCategory,
+      (cat) => openEntrySheet(cat, null, "expense"),
+      handleEdit,
+      handleDelete
     );
-    renderSelectedCategory();
 
     AppUI.renderHome(
       displayRecords,
