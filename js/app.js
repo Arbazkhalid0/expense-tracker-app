@@ -36,7 +36,6 @@
   const noteInput = document.getElementById("noteInput");
   const settingsBudgetInput = document.getElementById("settingsBudgetInput");
   const customCategoryInput = document.getElementById("customCategoryInput");
-  const historyCategoryFilter = document.getElementById("historyCategoryFilter");
   const quickCatsContainer = document.getElementById("quickCatsContainer");
   const toastEl = document.getElementById("toast");
 
@@ -190,81 +189,6 @@
     return records.sort((a,b) => String(b.date).localeCompare(String(a.date)));
   }
 
-  function getFilteredRecords() {
-    const todayStr = AppUI.getTodayISO();
-    const now = new Date();
-
-    const startOfToday = new Date(
-      now.getFullYear(),
-      now.getMonth(),
-      now.getDate()
-    );
-
-    const q = state.searchQuery.trim().toLowerCase();
-
-    return getDisplayRecords().filter((item) => {
-      // Main History is reserved for regular income/expense records.
-      // Loans, savings and shop-ledger movements remain in their own modules
-      // and continue contributing to Home totals and Reports.
-      if (item.linked) return false;
-      if (
-        state.categoryFilter !== "ALL" &&
-        item.category !== state.categoryFilter
-      ) {
-        return false;
-      }
-
-      if (state.typeFilter === "INCOME" && item.type !== "income") {
-        return false;
-      }
-
-      if (state.typeFilter === "EXPENSE" && item.type === "income") {
-        return false;
-      }
-
-      if (
-        state.timeFilter === "TODAY" &&
-        item.date !== todayStr
-      ) {
-        return false;
-      }
-
-      if (state.timeFilter === "WEEK") {
-        const itemDate = new Date(`${item.date}T00:00:00`);
-
-        const diffDays = Math.floor(
-          (startOfToday - itemDate) / 86400000
-        );
-
-        if (
-          !Number.isFinite(diffDays) ||
-          diffDays < 0 ||
-          diffDays >= 7
-        ) {
-          return false;
-        }
-      }
-
-      if (state.timeFilter === "MONTH") {
-        if (!item.date.startsWith(todayStr.slice(0, 7))) return false;
-      }
-      if (state.historyFromDate && item.date < state.historyFromDate) return false;
-      if (state.historyToDate && item.date > state.historyToDate) return false;
-
-      if (q) {
-        const matchTitle = item.title.toLowerCase().includes(q);
-        const matchNote = (item.note || "").toLowerCase().includes(q);
-        const matchAmount = String(item.amount).includes(q);
-
-        if (!matchTitle && !matchNote && !matchAmount) {
-          return false;
-        }
-      }
-
-      return true;
-    });
-  }
-
   function handleEdit(id) {
     const target = state.expenses.find((x) => x.id === id);
 
@@ -318,37 +242,89 @@
     }
   }
 
+  function seedHistoryFromExistingRecords() {
+    if (!window.AppActivityLog || !window.AppKhataContext) return;
+    try {
+      const ctx = AppKhataContext.getContext();
+      if (!ctx || !ctx.valid || !ctx.khataId) return;
+      const marker = `mykhata-history-seeded-v1:${ctx.khataId}`;
+      if (localStorage.getItem(marker) === "1") return;
+      const existingIds = new Set(AppActivityLog.getAll()
+        .filter(x => String(x.action || "").startsWith("transaction:") && x.recordId)
+        .map(x => String(x.recordId)));
+      state.expenses.forEach(item => {
+        if (existingIds.has(String(item.id))) return;
+        AppActivityLog.record("transaction:created", {
+          category: item.category || (item.type === "income" ? "Income" : "Other"),
+          title: item.title || (item.type === "income" ? "Income" : "Expense"),
+          detail: `${item.type === "income" ? "Income" : "Expense"} · Rs. ${Number(item.amount || 0).toLocaleString("en-PK")}`,
+          recordId: item.id,
+          date: item.date || AppUI.getTodayISO()
+        });
+      });
+      localStorage.setItem(marker, "1");
+    } catch (error) {
+      console.warn("Could not prepare independent history entries", error);
+    }
+  }
+
   function renderActivityLog() {
     const list = document.getElementById("activityLogList");
     const empty = document.getElementById("activityLogEmpty");
-    const filter = document.getElementById("activityCategoryFilter");
+    const count = document.getElementById("historyEntryCount");
     if (!list || !window.AppActivityLog) return;
-    const all = AppActivityLog.getAll();
-    const selected = filter ? filter.value : "ALL";
-    const categories = [...new Set(all.map(x => x.category).filter(Boolean))].sort();
-    if (filter) {
-      const previous = filter.value || "ALL";
-      filter.innerHTML = '<option value="ALL">All activity categories</option>' + categories.map(c => `<option value="${String(c).replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]))}">${String(c).replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]))}</option>`).join("");
-      filter.value = categories.includes(previous) ? previous : "ALL";
-    }
-    const rows = all.filter(x => !filter || filter.value === "ALL" || x.category === filter.value);
-    list.innerHTML = rows.map(x => `<li class="tx-item"><div class="tx-left"><span class="tx-title">${String(x.title || x.action).replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]))}</span><span class="tx-sub">${String(x.category || "General")} · ${new Date(x.createdAt).toLocaleString()}</span>${x.detail ? `<span class="tx-sub">${String(x.detail).replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]))}</span>` : ""}</div><button type="button" class="mini-action del activity-remove" data-id="${x.id}">Remove</button></li>`).join("");
+    const rows = AppActivityLog.getAll()
+      .filter(x => String(x.action || "").startsWith("transaction:"))
+      .sort((a, b) => String(b.date || b.createdAt || "").localeCompare(String(a.date || a.createdAt || "")));
+    list.replaceChildren();
+    rows.forEach(entry => {
+      const li = document.createElement("li"); li.className = "tx-item history-activity-item";
+      const left = document.createElement("div"); left.className = "tx-left";
+      const title = document.createElement("span"); title.className = "tx-title"; title.textContent = entry.title || "Transaction activity";
+      const sub = document.createElement("span"); sub.className = "tx-sub";
+      const dateText = entry.date || (entry.createdAt ? new Date(entry.createdAt).toLocaleDateString("en-PK") : "");
+      sub.textContent = [entry.category || "Transactions", dateText].filter(Boolean).join(" · ");
+      left.append(title, sub);
+      if (entry.detail) { const detail = document.createElement("span"); detail.className = "tx-sub"; detail.textContent = entry.detail; left.appendChild(detail); }
+      li.appendChild(left); list.appendChild(li);
+    });
+    if (count) count.textContent = `${rows.length} ${rows.length === 1 ? "entry" : "entries"}`;
     if (empty) empty.classList.toggle("hidden", rows.length > 0);
-    list.querySelectorAll(".activity-remove").forEach(btn => btn.addEventListener("click", async () => {
-      const ok = window.MyKhataConfirm ? await MyKhataConfirm.ask("Remove this activity entry only? Financial records will remain unchanged.", "Remove activity") : false;
-      if (ok) { AppActivityLog.remove(btn.dataset.id); renderActivityLog(); }
-    }));
+    const clearButton = document.getElementById("clearHistoryBtn");
+    if (clearButton) clearButton.disabled = rows.length === 0;
   }
 
+  function askClearHistoryConfirmation() {
+    return new Promise(resolve => {
+      const backdrop = document.getElementById("deleteConfirmBackdrop");
+      if (!backdrop) { resolve(false); return; }
+      const message = backdrop.querySelector("[data-confirm-message]");
+      const yes = backdrop.querySelector("[data-confirm-yes]");
+      const no = backdrop.querySelector("[data-confirm-no]");
+      const title = document.getElementById("deleteConfirmTitle");
+      const oldTitle = title ? title.textContent : "Confirm deletion";
+      const oldYes = yes ? yes.textContent : "Delete";
+      if (title) title.textContent = "Clear history?";
+      if (message) message.textContent = "Only the History list will be cleared. Income, expenses, category records, Home balance and Reports will remain unchanged.";
+      if (yes) yes.textContent = "Clear history";
+      backdrop.classList.remove("hidden");
+      const finish = result => {
+        backdrop.classList.add("hidden");
+        if (title) title.textContent = oldTitle;
+        if (yes) yes.textContent = oldYes;
+        if (yes) yes.onclick = null;
+        if (no) no.onclick = null;
+        resolve(result);
+      };
+      if (yes) yes.onclick = () => finish(true);
+      if (no) no.onclick = () => finish(false);
+    });
+  }
 
   function refreshApp() {
     updateKhataHeaderTitle();
 
-    AppUI.populateCategorySelects(
-      state.categories,
-      historyCategoryFilter,
-      categoryInput
-    );
+    AppUI.populateCategorySelects(state.categories, null, categoryInput);
 
     // Build the display list before passing it to the category renderer.
     // Keeping this above the callback setup avoids a temporal-dead-zone error.
@@ -375,11 +351,7 @@
       handleDelete
     );
 
-    AppUI.renderHistory(
-      getFilteredRecords(),
-      handleEdit,
-      handleDelete
-    );
+    renderActivityLog();
 
     AppUI.renderAnalytics(
       displayRecords,
@@ -608,38 +580,6 @@
         }
       },
       {
-        title: "Reset History Filters",
-        run: () => {
-          state.timeFilter = "ALL";
-          state.categoryFilter = "ALL";
-          state.typeFilter = "ALL";
-
-          document.getElementById("historyTypeFilter").value = "ALL";
-
-          state.searchQuery = "";
-          state.historyFromDate = ""; state.historyToDate = "";
-          document.getElementById("historyFromDate").value = "";
-          document.getElementById("historyToDate").value = "";
-
-          document.getElementById("historySearchInput").value = "";
-
-          historyCategoryFilter.value = "ALL";
-
-          document
-            .querySelectorAll("#timeFilterGroup .pill-btn")
-            .forEach((b) => {
-              b.classList.toggle(
-                "active",
-                b.dataset.time === "ALL"
-              );
-            });
-
-          switchScreen("history");
-          refreshApp();
-          showToast("Filters reset");
-        }
-      },
-      {
         title: "Open Spending Report",
         run: () => switchScreen("analytics")
       }
@@ -854,111 +794,24 @@
       const changed = state.expenses.find(x => x.id === (state.editingId || (state.expenses[0] && state.expenses[0].id)));
       AppActivityLog.record(state.editingId ? "transaction:updated" : "transaction:created", {
         category, title, detail: `${state.recordType} · Rs. ${normalizedAmount.toLocaleString("en-PK")}`,
-        recordId: changed && changed.id
+        recordId: changed && changed.id,
+        date: changed && changed.date ? changed.date : date
       });
     }
     closeEntrySheet();
     refreshApp();
   });
 
-  document.getElementById("activityCategoryFilter")?.addEventListener("change", renderActivityLog);
-  document.getElementById("clearActivityLogBtn")?.addEventListener("click", async () => {
-    const ok = window.MyKhataConfirm ? await MyKhataConfirm.ask("Clear the Activity Log only? Income, expenses, category records, balances and reports will not change.", "Clear activity log") : false;
-    if (ok && window.AppActivityLog) { const n=AppActivityLog.clear(); renderActivityLog(); showToast(`${n} activity entries removed`); }
-  });
-  document.getElementById("clearActivityCategoryBtn")?.addEventListener("click", async () => {
-    const category=document.getElementById("activityCategoryFilter")?.value || "ALL";
-    if(category === "ALL") { showToast("Choose a category first"); return; }
-    const ok = window.MyKhataConfirm ? await MyKhataConfirm.ask(`Clear activity entries for ${category} only? Financial records will remain unchanged.`, "Clear category activity") : false;
-    if(ok && window.AppActivityLog) { const n=AppActivityLog.clear(category); renderActivityLog(); showToast(`${n} entries removed from activity log`); }
-  });
-
-  /* Filters */
-
-  document
-    .getElementById("historySearchInput")
-    .addEventListener("input", (e) => {
-      state.searchQuery = e.target.value;
-
-      AppUI.renderHistory(
-        getFilteredRecords(),
-        handleEdit,
-        handleDelete
-      );
-    });
-
-  document
-    .getElementById("historyTypeFilter")
-    .addEventListener("change", (e) => {
-      state.typeFilter = e.target.value;
-
-      AppUI.renderHistory(
-        getFilteredRecords(),
-        handleEdit,
-        handleDelete
-      );
-    });
-
-  historyCategoryFilter.addEventListener("change", (e) => {
-    state.categoryFilter = e.target.value;
-
-    AppUI.renderHistory(
-      getFilteredRecords(),
-      handleEdit,
-      handleDelete
-    );
-  });
-
-  document
-    .querySelectorAll("#timeFilterGroup .pill-btn")
-    .forEach((btn) => {
-      btn.addEventListener("click", () => {
-        document
-          .querySelectorAll("#timeFilterGroup .pill-btn")
-          .forEach((b) => b.classList.remove("active"));
-
-        btn.classList.add("active");
-        state.timeFilter = btn.dataset.time;
-        if (state.timeFilter !== "ALL") {
-          state.historyFromDate = ""; state.historyToDate = "";
-          document.getElementById("historyFromDate").value = "";
-          document.getElementById("historyToDate").value = "";
-        }
-
-        AppUI.renderHistory(
-          getFilteredRecords(),
-          handleEdit,
-          handleDelete
-        );
-      });
-    });
-
-  ["historyFromDate", "historyToDate"].forEach((id) => {
-    document.getElementById(id).addEventListener("change", (e) => {
-      state[id === "historyFromDate" ? "historyFromDate" : "historyToDate"] = e.target.value;
-      if (state.historyFromDate && state.historyToDate && state.historyFromDate > state.historyToDate) {
-        showToast("From date cannot be after To date");
-        e.target.value = "";
-        state[id === "historyFromDate" ? "historyFromDate" : "historyToDate"] = "";
-      }
-      state.timeFilter = "ALL";
-      document.querySelectorAll("#timeFilterGroup .pill-btn").forEach((b) => b.classList.toggle("active", b.dataset.time === "ALL"));
-      AppUI.renderHistory(getFilteredRecords(), handleEdit, handleDelete);
-    });
-  });
-
-  document.getElementById("historyDateClearBtn").addEventListener("click", () => {
-    state.historyFromDate = ""; state.historyToDate = "";
-    document.getElementById("historyFromDate").value = "";
-    document.getElementById("historyToDate").value = "";
-    AppUI.renderHistory(getFilteredRecords(), handleEdit, handleDelete);
-  });
-
-  document.getElementById("exportFilteredCsvBtn").addEventListener("click", () => {
-    const rows = getFilteredRecords();
-    if (!rows.length) { showToast("No matching records to export"); return; }
-    AppStorage.exportCSV(rows);
-    showToast("Filtered CSV exported");
+  document.getElementById("clearHistoryBtn")?.addEventListener("click", async () => {
+    if (!window.AppActivityLog) { showToast("History service is unavailable"); return; }
+    const visibleEntries = AppActivityLog.getAll().filter(x => String(x.action || "").startsWith("transaction:")).length;
+    if (!visibleEntries) { renderActivityLog(); return; }
+    const approved = await askClearHistoryConfirmation();
+    if (!approved) return;
+    // Only independent activity-log rows are removed. No financial repository is touched.
+    AppActivityLog.clear();
+    renderActivityLog();
+    showToast(`History cleared (${visibleEntries} entries). Your financial records and balance are unchanged.`);
   });
 
   ["reportFromDate", "reportToDate"].forEach((id) => {
@@ -1190,6 +1043,7 @@
       state.expenses = saved.expenses;
       state.budget = saved.budget;
       state.categories = saved.categories;
+      seedHistoryFromExistingRecords();
 
       document.getElementById("todayDateLabel").textContent =
         AppUI.getTodayISO();
