@@ -135,6 +135,12 @@
         </div>
 
         <ul id="fullExpenseList" class="tx-list"></ul>
+        <section id="activityLogPanel" class="white-card" style="margin-top:22px">
+          <div class="section-header"><div><h2>Activity Log</h2><small>Changes and actions, separate from financial records</small></div><button id="clearActivityLogBtn" class="secondary-btn" type="button">Clear log</button></div>
+          <div class="filter-row"><select id="activityCategoryFilter" class="clean-select" aria-label="Activity category"><option value="ALL">All activity categories</option></select><button id="clearActivityCategoryBtn" class="secondary-btn" type="button">Clear this category</button></div>
+          <ul id="activityLogList" class="tx-list"></ul>
+          <p id="activityLogEmpty" class="empty-box hidden">No activity recorded yet.</p>
+        </section>
         <div id="historyEmptyState" class="empty-box hidden">
           <p>No records match the selected filters.</p>
         </div>
@@ -399,6 +405,7 @@
 <script src="js/core/savings-service.js"></script>
 <script src="js/core/loan-service.js"></script>
 <script src="js/core/udhaar-service.js"></script>
+<script src="js/core/activity-log-service.js"></script>
 
 <!-- Initialize Core System LAST -->
 <script src="js/core/bootstrap.js"></script>
